@@ -1945,9 +1945,20 @@ impl TurnItemIndex {
     fn upsert<'a>(
         &mut self,
         items: &'a mut Vec<ThreadItemPayload>,
-        item: ThreadItemPayload,
+        mut item: ThreadItemPayload,
     ) -> &'a ThreadItemPayload {
         if let Some(index) = self.position(items, item.id()) {
+            if let (
+                ThreadItemPayload::CommandExecution {
+                    timeout_ms: existing_timeout_ms,
+                    ..
+                },
+                ThreadItemPayload::CommandExecution { timeout_ms, .. },
+            ) = (&items[index], &mut item)
+                && timeout_ms.is_none()
+            {
+                *timeout_ms = *existing_timeout_ms;
+            }
             items[index] = item;
             &items[index]
         } else {

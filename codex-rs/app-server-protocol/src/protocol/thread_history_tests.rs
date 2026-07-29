@@ -711,7 +711,7 @@ fn rebuilds_extension_image_generation_item_from_persisted_completion() {
 }
 
 #[test]
-fn preserves_command_plugin_id_and_redacts_secrets_across_legacy_upsert() {
+fn preserves_command_metadata_and_redacts_secrets_across_legacy_upsert() {
     let turn_id = "turn-1";
     let thread_id = ThreadId::new();
     let command = vec![
@@ -735,6 +735,7 @@ fn preserves_command_plugin_id_and_redacts_secrets_across_legacy_upsert() {
         cwd: test_path_buf("/tmp").abs().into(),
         parsed_cmd: parsed_cmd.clone(),
         source: ExecCommandSource::Agent,
+        timeout_ms: Some(10_000),
         interaction_input: None,
         status: CoreCommandExecutionStatus::Completed,
         aggregated_output: Some("hello world\n".to_string()),
@@ -754,6 +755,7 @@ fn preserves_command_plugin_id_and_redacts_secrets_across_legacy_upsert() {
             cwd: test_path_buf("/tmp").abs().into(),
             parsed_cmd: parsed_cmd.clone(),
             source: ExecCommandSource::Agent,
+            timeout_ms: Some(10_000),
             interaction_input: None,
         }),
         EventMsg::ItemCompleted(ItemCompletedEvent {
@@ -775,6 +777,7 @@ fn preserves_command_plugin_id_and_redacts_secrets_across_legacy_upsert() {
             cwd: test_path_buf("/tmp").abs().into(),
             parsed_cmd,
             source: ExecCommandSource::Agent,
+            timeout_ms: Some(10_000),
             interaction_input: None,
             aggregated_output: "hello world\n".to_string(),
             exit_code: 0,
@@ -804,6 +807,7 @@ fn preserves_command_plugin_id_and_redacts_secrets_across_legacy_upsert() {
             cwd: test_path_buf("/tmp").abs().into(),
             process_id: Some("pid-1".to_string()),
             source: CommandExecutionSource::Agent,
+            timeout_ms: Some(10_000),
             status: CommandExecutionStatus::InProgress,
             command_actions: vec![CommandAction::Unknown {
                 command: "git -c 'http.extraHeader=Authorization: Bearer [REDACTED_SECRET]' push"
@@ -830,6 +834,7 @@ fn preserves_command_plugin_id_and_redacts_secrets_across_legacy_upsert() {
             cwd: test_path_buf("/tmp").abs().into(),
             process_id: Some("pid-1".to_string()),
             source: CommandExecutionSource::Agent,
+            timeout_ms: Some(10_000),
             status: CommandExecutionStatus::Completed,
             command_actions: vec![CommandAction::Unknown {
                 command: "git -c 'http.extraHeader=Authorization: Bearer [REDACTED_SECRET]' push"
@@ -1360,6 +1365,7 @@ fn reconstructs_tool_items_from_persisted_completion_events() {
                 cmd: "echo hello world".into(),
             }],
             source: ExecCommandSource::Agent,
+            timeout_ms: None,
             interaction_input: None,
             aggregated_output: "hello world\n".into(),
             exit_code: 0,
@@ -1423,6 +1429,7 @@ fn reconstructs_tool_items_from_persisted_completion_events() {
             cwd: test_path_buf("/tmp").abs().into(),
             process_id: Some("pid-1".into()),
             source: CommandExecutionSource::Agent,
+            timeout_ms: None,
             status: CommandExecutionStatus::Completed,
             command_actions: vec![CommandAction::Unknown {
                 command: "echo hello world".into(),
@@ -1618,6 +1625,7 @@ fn reconstructs_declined_exec_and_patch_items() {
             cwd: test_path_buf("/tmp").abs().into(),
             parsed_cmd: vec![ParsedCommand::Unknown { cmd: "ls".into() }],
             source: ExecCommandSource::Agent,
+            timeout_ms: None,
             interaction_input: None,
             aggregated_output: "exec command rejected by user".into(),
             exit_code: -1,
@@ -1661,6 +1669,7 @@ fn reconstructs_declined_exec_and_patch_items() {
             cwd: test_path_buf("/tmp").abs().into(),
             process_id: Some("pid-2".into()),
             source: CommandExecutionSource::Agent,
+            timeout_ms: None,
             status: CommandExecutionStatus::Declined,
             command_actions: vec![CommandAction::Unknown {
                 command: "ls".into(),
@@ -1763,6 +1772,7 @@ fn reconstructs_declined_guardian_command_item() {
             cwd: test_path_buf("/tmp").abs().into(),
             process_id: None,
             source: CommandExecutionSource::Agent,
+            timeout_ms: None,
             status: CommandExecutionStatus::Declined,
             command_actions: vec![CommandAction::Unknown {
                 command: "rm -rf /tmp/guardian".into(),
@@ -1824,6 +1834,7 @@ fn reconstructs_in_progress_guardian_execve_item() {
             cwd: test_path_buf("/tmp").abs().into(),
             process_id: None,
             source: CommandExecutionSource::Agent,
+            timeout_ms: None,
             status: CommandExecutionStatus::InProgress,
             command_actions: vec![CommandAction::Unknown {
                 command: "/bin/rm -f /tmp/file.sqlite".into(),
@@ -1925,6 +1936,7 @@ fn assigns_late_exec_completion_to_original_turn() {
                 cmd: "echo done".into(),
             }],
             source: ExecCommandSource::Agent,
+            timeout_ms: None,
             interaction_input: None,
             aggregated_output: "done\n".into(),
             exit_code: 0,
@@ -1956,6 +1968,7 @@ fn assigns_late_exec_completion_to_original_turn() {
             cwd: test_path_buf("/tmp").abs().into(),
             process_id: Some("pid-42".into()),
             source: CommandExecutionSource::Agent,
+            timeout_ms: None,
             status: CommandExecutionStatus::Completed,
             command_actions: vec![CommandAction::Unknown {
                 command: "echo done".into(),
@@ -1988,6 +2001,7 @@ fn drops_late_turn_scoped_item_for_unknown_turn_id() {
                 cmd: "echo done".into(),
             }],
             source: ExecCommandSource::Agent,
+            timeout_ms: None,
             interaction_input: None,
             aggregated_output: "done\n".into(),
             exit_code: 0,

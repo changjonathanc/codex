@@ -199,6 +199,7 @@ pub(crate) async fn execute_user_shell_command(
                 cwd: cwd.clone().into(),
                 parsed_cmd: parsed_cmd.clone(),
                 source: ExecCommandSource::UserShell,
+                timeout_ms: None,
                 interaction_input: None,
                 status: CommandExecutionStatus::InProgress,
                 aggregated_output: None,
@@ -266,6 +267,7 @@ pub(crate) async fn execute_user_shell_command(
                         cwd: cwd.clone().into(),
                         parsed_cmd: parsed_cmd.clone(),
                         source: ExecCommandSource::UserShell,
+                        timeout_ms: None,
                         interaction_input: None,
                         status: CommandExecutionStatus::Failed,
                         aggregated_output: Some(aborted_message.clone()),
@@ -290,6 +292,7 @@ pub(crate) async fn execute_user_shell_command(
                         cwd: cwd.clone().into(),
                         parsed_cmd: parsed_cmd.clone(),
                         source: ExecCommandSource::UserShell,
+                        timeout_ms: None,
                         interaction_input: None,
                         status: if output.exit_code == 0 {
                             CommandExecutionStatus::Completed
@@ -331,6 +334,7 @@ pub(crate) async fn execute_user_shell_command(
                         cwd: cwd.into(),
                         parsed_cmd,
                         source: ExecCommandSource::UserShell,
+                        timeout_ms: None,
                         interaction_input: None,
                         status: CommandExecutionStatus::Failed,
                         aggregated_output: Some(exec_output.aggregated_output.text.clone()),
