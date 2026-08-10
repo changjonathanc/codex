@@ -569,8 +569,7 @@ impl CodexErr {
             | CodexErrorDetails::WorkspaceAccessDenied(_)
             | CodexErrorDetails::AccessProgramNotEnabled(_)
             | CodexErrorDetails::MisalignmentPolicyViolation { .. } => RetryPolicy::Never,
-            CodexErrorDetails::ServerOverloaded
-            | CodexErrorDetails::PolicyCapacityUnavailable
+            CodexErrorDetails::PolicyCapacityUnavailable
             | CodexErrorDetails::RetryLimit(_) => RetryPolicy::ServerDirected,
             CodexErrorDetails::WebsocketMessageTooLarge => RetryPolicy::FallBackToHttp,
             CodexErrorDetails::Stream(..)
@@ -583,6 +582,7 @@ impl CodexErr {
             | CodexErrorDetails::ConnectionFailed(_)
             | CodexErrorDetails::InternalServerError
             | CodexErrorDetails::InternalAgentDied
+            | CodexErrorDetails::ServerOverloaded
             | CodexErrorDetails::Io(_)
             | CodexErrorDetails::Json(_)
             | CodexErrorDetails::TokioJoin(_) => RetryPolicy::Backoff,
