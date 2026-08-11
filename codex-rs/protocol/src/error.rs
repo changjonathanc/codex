@@ -569,6 +569,11 @@ impl CodexErr {
             | CodexErrorDetails::WorkspaceAccessDenied(_)
             | CodexErrorDetails::AccessProgramNotEnabled(_)
             | CodexErrorDetails::MisalignmentPolicyViolation { .. } => RetryPolicy::Never,
+            CodexErrorDetails::RetryLimit(error)
+                if error.status == StatusCode::TOO_MANY_REQUESTS =>
+            {
+                RetryPolicy::Backoff
+            }
             CodexErrorDetails::PolicyCapacityUnavailable
             | CodexErrorDetails::RetryLimit(_) => RetryPolicy::ServerDirected,
             CodexErrorDetails::WebsocketMessageTooLarge => RetryPolicy::FallBackToHttp,
