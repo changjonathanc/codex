@@ -503,15 +503,10 @@ fn extension_status_paints_with_the_current_theme_at_the_same_width() {
 }
 
 #[test]
-fn extension_status_keeps_its_rows_when_effort_changes() {
+fn extension_status_respects_its_row_budget() {
     let mut composer = composer();
     let tree: crate::ui_tree::UiTree = r#""one\ntwo\nthree""#.parse().unwrap();
     composer.set_status_line(Some(StatusLine::from(tree)));
-    composer.set_active_reasoning_effort_baseline(/*effort*/ None);
-    composer.set_active_reasoning_effort(
-        Some(&ReasoningEffort::Max),
-        /*animations_enabled*/ true,
-    );
     for separate_status_line in [false, true] {
         let options = ComposerRenderOptions {
             separate_status_line,
@@ -613,45 +608,22 @@ fn native_wrap_tracks_agent_label_and_content_changes_at_the_same_width() {
     );
 }
 
-#[tokio::test(start_paused = true)]
-async fn native_effort_transition_restores_wrapping_after_its_final_frame() {
+#[test]
+fn native_status_wraps_on_first_render() {
     let mut composer = composer();
     composer.set_status_line(Some(
         Line::from("build ready tests passed deploy queued").into(),
     ));
-    composer.set_active_reasoning_effort_baseline(/*effort*/ None);
-    composer.set_active_reasoning_effort(
-        Some(&ReasoningEffort::Max),
-        /*animations_enabled*/ true,
-    );
     let area = Rect::new(
         /*x*/ 0, /*y*/ 0, /*width*/ 14, /*height*/ 20,
     );
-    for separate_status_line in [false, true] {
-        let options = ComposerRenderOptions {
-            separate_status_line,
-            ..Default::default()
-        };
-        assert_eq!(render_status(&composer, area, options).1.len(), 1);
-    }
-
     let options = ComposerRenderOptions {
         separate_status_line: true,
         ..Default::default()
     };
-    let status = composer.layout_with_options(area, options).status;
-    assert_eq!(status.height, 1);
-    let (requester, mut frames) = FrameRequester::test_channel();
-    composer.set_frame_requester(requester);
-    tokio::time::advance(Duration::from_secs(/*secs*/ 10)).await;
-    composer.render_status_surface(status, &mut Buffer::empty(area), options);
-    frames.try_recv().expect("final paint requests a redraw");
-    let wrapped = composer.layout_with_options(area, options).status;
-    let mut buf = Buffer::empty(area);
-    composer.render_status_surface(wrapped, &mut buf, options);
-    assert!(wrapped.height > 1);
-    assert!(frame(&buf).contains("tests"));
-    assert!(frames.try_recv().is_err());
+    let (status, rows) = render_status(&composer, area, options);
+    assert!(status.height > 1);
+    assert!(rows.iter().any(|row| row.contains("tests")));
 }
 
 fn render(

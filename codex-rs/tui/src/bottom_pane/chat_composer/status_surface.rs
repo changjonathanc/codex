@@ -42,12 +42,6 @@ impl ChatComposer {
         if self.footer.status_line_value == status_line {
             return false;
         }
-        if status_line
-            .as_ref()
-            .is_some_and(|status| status.as_native().is_none())
-        {
-            self.effort_status_line_transition = None;
-        }
         *self.footer.labeled_status_line.get_mut() = None;
         self.footer.status_line_value = status_line;
         true
@@ -71,13 +65,10 @@ impl ChatComposer {
 
     pub(super) fn status_surface_height(
         &self,
-        mut bounds: Size,
+        bounds: Size,
         options: ComposerRenderOptions<'_>,
     ) -> u16 {
         let focus = options.status_line_focus();
-        if focus == StatusLineFocus::Focused && self.active_status_transition().is_some() {
-            bounds.height = bounds.height.min(1);
-        }
         self.with_status_surface_content(focus, |status| {
             status.map_or(0, |status| status.height(bounds))
         })
@@ -121,12 +112,6 @@ impl ChatComposer {
         use_status(labeled.as_ref())
     }
 
-    fn active_status_transition(&self) -> Option<&EffortStatusLineTransition> {
-        self.effort_status_line_transition
-            .as_ref()
-            .filter(|transition| !transition.is_finished())
-    }
-
     pub(super) fn render_status_surface(
         &self,
         area: Rect,
@@ -139,17 +124,7 @@ impl ChatComposer {
         }
         let focus = options.status_line_focus();
         self.with_status_surface_content(focus, |status| {
-            if focus == StatusLineFocus::Focused
-                && let Some(transition) = self.active_status_transition()
-            {
-                let target = status.and_then(StatusLine::as_native).cloned();
-                if let Some(frame) = transition.render_line(target, area.width) {
-                    StatusLine::from(frame).render(area, buf, focus);
-                }
-                if let Some(requester) = &self.frame_requester {
-                    requester.schedule_frame_in(EFFORT_STATUS_LINE_FRAME_TICK);
-                }
-            } else if let Some(status) = status {
+            if let Some(status) = status {
                 status.render(area, buf, focus);
             }
         });

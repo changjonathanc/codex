@@ -18,7 +18,7 @@
 //! paste only while the same thread, draft, and cursor remain eligible. Intervening input or focus
 //! loss cancels the pending paste; a late clipboard result cannot overwrite newer input.
 //! Pending WSL image pastes track disjoint edits, preserve selection and guard submission.
-//! The live voice strip renders after effort ignition, followed by the Astra sparkle when eligible.
+//! The live voice strip renders before the Astra sparkle when eligible.
 //! Owned transcripts keep persistent status below the composer and hints on a separate final row.
 //! Shortcut help opens a grouped action list above the composer and can switch to a keyboard.
 //! Its close hint replaces the final shortcuts row so input and persistent status stay anchored.
@@ -217,16 +217,6 @@
 //! Empty-prompt agents navigation remains available with its usual editor and draft guards.
 //! Collapsed pastes expand into editable text so the full draft can be copied before quitting.
 //!
-//! # Reasoning Effort Animations
-//!
-//! The composer observes the effective reasoning tier whenever model-dependent surfaces refresh.
-//! The first observation, session configuration, and restored threads establish a baseline;
-//! genuine changes to Max/Ultra can then queue composer and status-line transitions when motion
-//! and color support allow them.
-//! Repeated selections do not restart either effect, dropping below Max clears them, and
-//! restoration clears any transition queued while replaying the saved session. Rendering advances
-//! active transitions through the frame requester until they finish.
-//!
 //! # Astra Sparkle Eligibility
 //!
 //! A confirmed new task can offer one flourish when it starts with Astra or the user switches to
@@ -253,7 +243,7 @@
 //! erases a held slash also clears the tracked command. An empty main-composer `Esc`
 //! can stop the active flourish. Once shown, it fades out by 15 seconds; command entry, popups, and
 //! focus loss hide the field without restarting that deadline. Rendering runs after the textarea,
-//! placeholder, effort ignition, and voice strip, and draws only in eligible blank cells without
+//! placeholder and voice strip, and draws only in eligible blank cells without
 //! overwriting the placeholder or normal cursor. Hidden frames do not schedule animation redraws;
 //! motion settings, the starfield preference, and true-color support also gate the effect.
 //!
@@ -370,19 +360,11 @@ use ratatui::widgets::StatefulWidgetRef;
 use ratatui::widgets::Widget;
 use ratatui::widgets::WidgetRef;
 
-use codex_protocol::openai_models::ReasoningEffort;
-
 use super::chat_composer_history::ChatComposerHistory;
 use super::chat_composer_history::HistoryEntry;
 use super::chat_composer_history::HistoryEntryResponse;
 use super::chat_composer_history::HistorySearchResult;
 use super::command_popup::CommandItem;
-use super::effort_ignition::EffortIgnition;
-use super::effort_ignition::EffortTier;
-use super::effort_ignition::IGNITION_FRAME_TICK;
-use super::effort_ignition::IgnitionStyle;
-use super::effort_status_line::EFFORT_STATUS_LINE_FRAME_TICK;
-use super::effort_status_line::EffortStatusLineTransition;
 use super::file_search_popup::FileSearchPopup;
 use super::footer::CollaborationModeIndicator;
 use super::footer::FooterMode;
@@ -686,12 +668,7 @@ pub(crate) struct ChatComposer {
     has_focus: bool,
     frame_requester: Option<FrameRequester>,
     sparkle: sparkle::Sparkle,
-    effort_tier: Option<EffortTier>,
-    effort_animation_style: Option<IgnitionStyle>,
-    effort_ignition: Option<EffortIgnition>,
     voice_strip: Option<VoiceStrip>,
-    effort_status_line_transition: Option<EffortStatusLineTransition>,
-    effort_observed: bool,
     luna_reserve_active: bool,
     attachments: AttachmentState,
     placeholder_text: String,
@@ -870,12 +847,7 @@ impl ChatComposer {
             has_focus: has_input_focus,
             frame_requester: None,
             sparkle: sparkle::Sparkle::default(),
-            effort_tier: None,
-            effort_animation_style: None,
-            effort_ignition: None,
             voice_strip: None,
-            effort_status_line_transition: None,
-            effort_observed: false,
             luna_reserve_active: false,
             attachments: AttachmentState::default(),
             placeholder_text,
@@ -926,55 +898,6 @@ impl ChatComposer {
 
     pub(crate) fn set_frame_requester(&mut self, frame_requester: FrameRequester) {
         self.frame_requester = Some(frame_requester);
-    }
-
-    /// Records the effective reasoning tier, captures the outgoing status
-    /// line, and queues the one-shot effects for a genuine Max/Ultra change
-    /// after the initial baseline.
-    pub(crate) fn set_active_reasoning_effort(
-        &mut self,
-        effort: Option<&ReasoningEffort>,
-        animations_enabled: bool,
-    ) -> bool {
-        let tier = EffortTier::from_effort(effort);
-        let is_baseline = !self.effort_observed;
-        self.effort_observed = true;
-        if self.effort_tier == tier {
-            return false;
-        }
-        self.effort_tier = tier;
-        self.effort_ignition = None;
-        self.effort_status_line_transition = None;
-        if let Some(tier) = tier
-            && !is_baseline
-            && animations_enabled
-        {
-            let style = IgnitionStyle::random(self.effort_animation_style);
-            self.effort_ignition = Some(EffortIgnition::new(tier, style));
-            self.effort_animation_style = Some(style);
-            let previous = self.with_status_surface_content(StatusLineFocus::Focused, |status| {
-                status.and_then(StatusLine::as_native).cloned()
-            });
-            if let Some(previous) = previous {
-                self.effort_status_line_transition =
-                    Some(EffortStatusLineTransition::new(tier, previous));
-            }
-            if let Some(frame_requester) = &self.frame_requester {
-                frame_requester.schedule_frame();
-            }
-        }
-        true
-    }
-
-    /// Establishes the current tier without retaining or starting a one-shot effect.
-    pub(crate) fn set_active_reasoning_effort_baseline(
-        &mut self,
-        effort: Option<&ReasoningEffort>,
-    ) {
-        self.effort_tier = EffortTier::from_effort(effort);
-        self.effort_observed = true;
-        self.effort_ignition = None;
-        self.effort_status_line_transition = None;
     }
 
     pub fn set_skill_mentions(&mut self, skills: Option<Vec<SkillMetadata>>) {
@@ -4993,13 +4916,6 @@ impl ChatComposer {
                     "›"
                         .fg(crate::terminal_palette::best_color((246, 197, 67)))
                         .bold()
-                } else if let Some(tier) = self.effort_tier {
-                    let charge = self
-                        .effort_ignition
-                        .as_ref()
-                        .map(EffortIgnition::charge_alpha)
-                        .unwrap_or(1.0);
-                    tier.prompt(charge)
                 } else {
                     "›".bold()
                 }
@@ -5102,27 +5018,6 @@ impl ChatComposer {
                 );
             }
         }
-        if matches!(self.popups.active, ActivePopup::None)
-            && let Some(ignition) = &self.effort_ignition
-            && !ignition.is_finished()
-        {
-            let protected_top = if remote_images_rect.is_empty() {
-                textarea_rect.y
-            } else {
-                remote_images_rect.y
-            };
-            let protected = Rect::new(
-                composer_rect.x,
-                protected_top,
-                composer_rect.width,
-                textarea_rect.bottom().saturating_sub(protected_top),
-            );
-            if ignition.render(composer_rect, protected, buf)
-                && let Some(frame_requester) = &self.frame_requester
-            {
-                frame_requester.schedule_frame_in(IGNITION_FRAME_TICK);
-            }
-        }
         drop(state);
         self.render_voice_strip(composer_rect, buf);
         self.render_sparkle(
@@ -5142,10 +5037,6 @@ impl ChatComposer {
 #[cfg(test)]
 #[path = "chat_composer/agents_navigation_tests.rs"]
 mod agents_navigation_tests;
-
-#[cfg(test)]
-#[path = "chat_composer_effort_tests.rs"]
-mod effort_tests;
 
 #[cfg(test)]
 #[path = "chat_composer_enter_tests.rs"]
@@ -5369,7 +5260,7 @@ mod tests {
         );
     }
 
-    pub(super) fn snapshot_composer_state_with_width<F>(
+    fn snapshot_composer_state_with_width<F>(
         name: &str,
         width: u16,
         enhanced_keys_supported: bool,

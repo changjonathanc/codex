@@ -554,9 +554,6 @@ impl ChatWidget {
         self.sync_image_paste_enabled();
         self.sync_service_tier_commands();
         self.refresh_terminal_title();
-        let effort = self.effective_reasoning_effort();
-        self.bottom_pane
-            .set_active_reasoning_effort(effort.as_ref());
     }
 
     /// Refresh every UI surface that depends on the effective model, reasoning
@@ -692,12 +689,6 @@ impl ChatWidget {
             self.queue_unavailable_daybreak_disable(&settings.model);
         }
         settings.collaboration_mode.settings.model = settings.model;
-        // A thread switch replays earlier effort changes after restoring the session.
-        // Establish each replayed tier before refreshing the composer so only live changes animate.
-        if replay_kind.is_some() {
-            self.bottom_pane
-                .set_active_reasoning_effort_baseline(settings.effort.as_ref());
-        }
         settings.collaboration_mode.settings.reasoning_effort = settings.effort;
         self.set_effective_collaboration_mode(settings.collaboration_mode);
         self.refresh_effective_service_tier();
