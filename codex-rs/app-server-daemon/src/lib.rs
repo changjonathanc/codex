@@ -1134,6 +1134,12 @@ impl Daemon {
             return Ok(());
         }
 
+        if update_loop::UpdateSource::for_version(env!("CARGO_PKG_VERSION"))
+            == update_loop::UpdateSource::ExternalPackage
+        {
+            return Err(update_loop::UpdateSource::ExternalPackage
+                .missing_install_error(&self.managed_codex_bin));
+        }
         let managed_codex_path = self.managed_codex_bin.display();
         Err(anyhow!(
             "daemon executable not found at {managed_codex_path}; run `codex app-server daemon update --from-cli` from a complete CLI package to repair and pin the daemon"
