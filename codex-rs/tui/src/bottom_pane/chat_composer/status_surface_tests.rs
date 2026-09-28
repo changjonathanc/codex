@@ -621,8 +621,8 @@ fn native_status_wraps_on_first_render() {
         separate_status_line: true,
         ..Default::default()
     };
-    let (status, rows) = render_status(&composer, area, options);
-    assert!(status.height > 1);
+    let (_, rows) = render_status(&composer, area, options);
+    assert!(rows.len() > 1);
     assert!(rows.iter().any(|row| row.contains("tests")));
 }
 

@@ -2,6 +2,7 @@ mod compact;
 mod live_output;
 mod model;
 mod output_line;
+mod parallel;
 mod render;
 mod transcript;
 
