@@ -13,9 +13,6 @@ pub(crate) enum AstraModelPickerAction {
     ApplyModelSelection {
         effort: Option<ReasoningEffortConfig>,
     },
-    ApplyAdvancedReasoning {
-        effort: ReasoningEffortConfig,
-    },
     SelectSessionModel {
         effort: Option<ReasoningEffortConfig>,
         service_tier: Option<String>,
@@ -38,9 +35,6 @@ impl AstraModelPickerAction {
         match self {
             Self::UpdateModel => AppEvent::UpdateModel(model),
             Self::ApplyModelSelection { effort } => AppEvent::ApplyModelSelection { model, effort },
-            Self::ApplyAdvancedReasoning { effort } => {
-                AppEvent::ApplyAdvancedReasoning { model, effort }
-            }
             Self::SelectSessionModel {
                 effort,
                 service_tier,
