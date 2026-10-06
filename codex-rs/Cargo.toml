@@ -66,6 +66,7 @@ members = [
     "execpolicy-rules",
     "ext/agent-message-board",
     "ext/connectors",
+    "ext/cron",
     "ext/extension-api",
     "ext/multi-env-copy-file",
     "ext/goal",
@@ -250,6 +251,7 @@ codex-exec-server-test-support = { path = "exec-server/tests/support" }
 codex-execpolicy = { path = "execpolicy" }
 codex-execpolicy-rules = { path = "execpolicy-rules" }
 codex-extension-api = { path = "ext/extension-api" }
+codex-cron-extension = { path = "ext/cron" }
 codex-extension-items = { path = "ext/items" }
 codex-multi-env-copy-file = { path = "ext/multi-env-copy-file" }
 codex-goal-extension = { path = "ext/goal" }
