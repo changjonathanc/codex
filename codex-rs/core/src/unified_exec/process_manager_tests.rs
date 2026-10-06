@@ -910,6 +910,7 @@ async fn pruning_does_not_evict_live_process_while_exited_process_is_finalizing(
         store.processes.insert(
             process_id,
             ProcessEntry {
+                exit_notice: None,
                 process: if is_exited {
                     Arc::clone(&exited_process)
                 } else {

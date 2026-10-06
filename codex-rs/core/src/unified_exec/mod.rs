@@ -47,6 +47,7 @@ use codex_core_plugins::PluginMetricsSidecar;
 mod async_watcher;
 mod command_sessions;
 mod errors;
+mod exit_notice;
 mod oneshot;
 pub(crate) mod output;
 mod process;
@@ -184,6 +185,7 @@ impl Default for UnifiedExecProcessManager {
 
 struct ProcessEntry {
     process: Arc<UnifiedExecProcess>,
+    exit_notice: Option<Arc<exit_notice::ExitNotice>>,
     plugin_metrics_sidecar: Option<SharedPluginMetricsSidecar>,
     call_id: String,
     process_id: i32,

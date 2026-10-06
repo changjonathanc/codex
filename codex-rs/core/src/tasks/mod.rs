@@ -581,8 +581,8 @@ impl Session {
 
     /// Starts a regular turn when the session is idle and pending work is waiting.
     ///
-    /// Mail can request a new task with `trigger_turn`, wake durable sleep, or wake a root with
-    /// `wake_on_agent_messages` enabled.
+    /// Pending work includes internal notifications. Mail can request a new task with
+    /// `trigger_turn`, wake durable sleep, or wake a root with `wake_on_agent_messages` enabled.
     ///
     /// This helper generates a fresh sub-id for the synthetic turn before delegating to the
     /// explicit-sub-id variant.
@@ -598,11 +598,12 @@ impl Session {
     /// Starts a regular turn with the provided sub-id when pending work should wake an idle
     /// session.
     ///
-    /// Starts an idle turn for explicit follow-ups, durable sleep, or enabled message wakes.
+    /// The turn is created only when idle and internal events or eligible mailbox mail are pending.
     pub(crate) async fn maybe_start_turn_for_pending_work_with_sub_id(
         self: &Arc<Self>,
         sub_id: String,
     ) {
+        let notifications_pending = self.has_pending_notifications().await;
         let Some(reservation) = self.reserve_pending_work_turn().await else {
             return;
         };
@@ -634,7 +635,9 @@ impl Session {
         let turn_context = self
             .new_turn_with_configuration(sub_id, configuration, options)
             .await;
-        if let Some(trigger) = start_options.turn_trigger {
+        if let Some(trigger) = start_options.turn_trigger.or_else(|| {
+            notifications_pending.then(|| "scheduled_notification".to_string())
+        }) {
             turn_context.turn_metadata_state.set_turn_trigger(trigger);
         }
         if let Some(id) = start_options.parent_turn_id {
@@ -669,7 +672,8 @@ impl Session {
         {
             return;
         }
-        self.start_task(turn_context, Vec::new(), RegularTask::new())
+        let notifications = self.take_pending_notifications().await;
+        self.start_task(turn_context, notifications, RegularTask::new())
             .await;
     }
 

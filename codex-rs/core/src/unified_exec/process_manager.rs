@@ -265,6 +265,7 @@ fn exec_server_params_for_request(
 /// Borrowed process state prepared for a `write_stdin` or poll operation.
 struct PreparedProcessHandles {
     process: Arc<UnifiedExecProcess>,
+    exit_notice: Option<Arc<super::exit_notice::ExitNotice>>,
     output: OutputHandles,
     pause_state: Option<watch::Receiver<bool>>,
     network_approval: Option<DeferredNetworkApproval>,
@@ -282,6 +283,7 @@ pub(super) enum ExecMode<'a, 'b> {
 
 struct InitialExecCommandGuard {
     active: Option<Arc<AtomicBool>>,
+    exit_notice: Option<Arc<super::exit_notice::ExitNotice>>,
     metrics_sidecar: Option<PluginMetricsSidecar>,
     collection_finished: CancellationToken,
 }
@@ -303,6 +305,9 @@ impl InitialExecCommandGuard {
 
 impl Drop for InitialExecCommandGuard {
     fn drop(&mut self) {
+        if let Some(notice) = &self.exit_notice {
+            notice.cancel_if_pending();
+        }
         if let Some(active) = self.active.as_ref() {
             active.store(false, Ordering::Release);
         }
@@ -587,6 +592,10 @@ impl UnifiedExecProcessManager {
             permissions,
         } = attempt;
         let process = Arc::new(process);
+        let exit_notice = request
+            .prepared
+            .notify_on_exit
+            .then(|| Arc::new(super::exit_notice::ExitNotice::new()));
         if let Some(completion) = completion.as_ref() {
             completion.publish_process(&process);
         }
@@ -693,6 +702,7 @@ impl UnifiedExecProcessManager {
                 && !process.output_handles().output_closed.is_cancelled());
         let mut initial_exec_command_guard = InitialExecCommandGuard {
             active: None,
+            exit_notice: exit_notice.clone(),
             metrics_sidecar,
             collection_finished: process.output_handles().collection_finished.clone(),
         };
@@ -715,6 +725,7 @@ impl UnifiedExecProcessManager {
                 store,
                 pending_begin,
                 Arc::clone(&process),
+                exit_notice.clone(),
                 context,
                 command,
                 prepared.hook_command.clone(),
@@ -969,6 +980,13 @@ impl UnifiedExecProcessManager {
             (None, exit_code)
         };
 
+        if let Some(notice) = &exit_notice {
+            if response_process_id.is_some() {
+                notice.arm();
+            } else {
+                notice.reported();
+            }
+        }
         let response = ExecCommandToolOutput {
             event_call_id: context.call_id.clone(),
             chunk_id,
@@ -1111,6 +1129,7 @@ impl UnifiedExecProcessManager {
         // Revalidate the identity after approval: a removed process ID can be reused.
         let PreparedProcessHandles {
             process,
+            exit_notice,
             output,
             pause_state,
             network_approval,
@@ -1243,6 +1262,16 @@ impl UnifiedExecProcessManager {
             hook_command: Some(hook_command),
             tool_cwd,
         };
+        if response.process_id.is_none() {
+            if let Some(notice) = exit_notice {
+                notice.reported();
+            }
+            if let Some(session) = &session {
+                session
+                    .cancel_notification(&format!("exec:{}", response.event_call_id))
+                    .await;
+            }
+        }
 
         let should_emit_interaction = has_input || response.process_id.is_some();
         if should_emit_interaction
@@ -1335,6 +1364,7 @@ impl UnifiedExecProcessManager {
             .map(|session| session.subscribe_elicitation_pause_state());
         Ok(PreparedProcessHandles {
             process: Arc::clone(&entry.process),
+            exit_notice: entry.exit_notice.clone(),
             output,
             pause_state,
             network_approval: entry.network_approval.clone(),
@@ -1354,6 +1384,7 @@ impl UnifiedExecProcessManager {
         store: Option<tokio::sync::MutexGuard<'_, ProcessStore>>,
         pending_begin: Option<impl Future + Send + 'static>,
         process: Arc<UnifiedExecProcess>,
+        exit_notice: Option<Arc<super::exit_notice::ExitNotice>>,
         context: &UnifiedExecContext,
         command: &[String],
         hook_command: String,
@@ -1375,6 +1406,7 @@ impl UnifiedExecProcessManager {
             metrics_sidecar.map(|sidecar| Arc::new(std::sync::Mutex::new(Some(sidecar))));
         let entry = ProcessEntry {
             process: Arc::clone(&process),
+            exit_notice: exit_notice.clone(),
             plugin_metrics_sidecar: plugin_metrics_sidecar.clone(),
             call_id: context.call_id.clone(),
             process_id,
@@ -1397,6 +1429,7 @@ impl UnifiedExecProcessManager {
         });
         let watcher = exit_watcher(
             Arc::clone(&process),
+            exit_notice,
             context,
             command.to_vec(),
             cwd,
