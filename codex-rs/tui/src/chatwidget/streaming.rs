@@ -707,7 +707,10 @@ impl ChatWidget {
                 context,
                 questions,
             )
-            .with_phase(item.phase.clone());
+            .with_phase(item.phase.clone())
+            .with_final_message_color(history_cell::final_message_color(
+                self.local_settings.tui.final_message_color,
+            ));
             if parsed.visible_markdown.is_empty() {
                 cell = cell.with_copy_source(/*source*/ None);
             }

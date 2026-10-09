@@ -77,8 +77,9 @@ impl App {
 
     pub(super) fn apply_stream_event(&mut self, tui: &mut tui::Tui, event: AppEvent) -> Result<()> {
         let cwd = self.config.cwd.clone();
+        let color = history_cell::final_message_color(self.local_settings.tui.final_message_color);
         let outcome = self.update_history(tui, |view, output| {
-            view.apply_stream_event(output, event, &cwd)
+            view.apply_stream_event(output, event, &cwd, color)
         });
         self.finish_stream_reflow(tui, outcome.reflow)?;
         if outcome.finalizes {
@@ -137,6 +138,7 @@ impl ThreadView {
         output: &mut HistoryOutput<'_>,
         event: AppEvent,
         cwd: &Path,
+        final_message_color: ratatui::style::Color,
     ) -> StreamOutcome {
         let reflow = match event {
             AppEvent::ConsolidateAgentMessage {
@@ -157,6 +159,7 @@ impl ThreadView {
                     inline_visualization_context,
                 )
                 .with_copy_source(copy_source)
+                .with_final_message_color(final_message_color)
                 .with_completed_item(completed_item_id);
                 cell.interrupted_item = interrupted_item;
                 cell.phase = phase;

@@ -266,7 +266,10 @@ impl ThreadView {
             | AppEvent::ConsolidateProposedPlan(_)
             | AppEvent::CorrectFlushedAgentMessage { .. } => {
                 let cwd = self.chat_widget.config_ref().cwd.clone();
-                if self.apply_stream_event(&mut output, event, &cwd).finalizes {
+                let color = history_cell::final_message_color(
+                    self.chat_widget.local_settings.tui.final_message_color,
+                );
+                if self.apply_stream_event(&mut output, event, &cwd, color).finalizes {
                     self.chat_widget.note_stream_consolidation_completed();
                     self.chat_widget
                         .request_pending_usage_output_insertion_after_stream_shutdown();

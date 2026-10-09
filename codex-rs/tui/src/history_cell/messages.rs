@@ -633,6 +633,7 @@ pub(crate) struct AgentMarkdownCell {
     rendered_lines: Option<MarkdownRenderCache>,
     spoken_artifacts: bool,
     question_titles: Vec<std::ops::Range<usize>>,
+    final_message_color: Color,
 }
 
 impl AgentMarkdownCell {
@@ -688,6 +689,7 @@ impl AgentMarkdownCell {
             rendered_lines,
             spoken_artifacts: false,
             question_titles: Vec::new(),
+            final_message_color: Color::Magenta,
         }
     }
 
@@ -728,6 +730,11 @@ impl AgentMarkdownCell {
         phase: Option<codex_protocol::models::MessagePhase>,
     ) -> Self {
         self.phase = phase;
+        self
+    }
+
+    pub(crate) fn with_final_message_color(mut self, color: Color) -> Self {
+        self.final_message_color = color;
         self
     }
 }
@@ -787,7 +794,7 @@ impl AgentMarkdownCell {
                     super::spoken_artifacts::annotate_spoken_artifacts(&mut lines, &self.cwd);
                 }
                 if matches!(self.phase, Some(codex_protocol::models::MessagePhase::FinalAnswer)) {
-                    final_message::render(lines, width)
+                    final_message::render(lines, width, self.final_message_color)
                 } else {
                     prefix_hyperlink_lines(lines, "• ".dim(), "  ".into())
                 }
