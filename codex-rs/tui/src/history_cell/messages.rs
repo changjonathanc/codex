@@ -1,6 +1,7 @@
 //! User, assistant, reasoning, and streaming message history cells.
 //! Completed reasoning is retained in the expanded transcript, not compact scrollback.
 
+use super::final_message;
 use super::markdown_render_cache::MarkdownRenderCache;
 use super::*;
 use crate::async_question_reply::AsyncQuestionReply;
@@ -721,6 +722,14 @@ impl AgentMarkdownCell {
         cell.spoken_artifacts = true;
         cell
     }
+
+    pub(crate) fn with_message_phase(
+        mut self,
+        phase: Option<codex_protocol::models::MessagePhase>,
+    ) -> Self {
+        self.phase = phase;
+        self
+    }
 }
 
 pub(super) fn normalize_whitespace_only_hyperlink_lines(
@@ -777,7 +786,11 @@ impl AgentMarkdownCell {
                 if self.spoken_artifacts {
                     super::spoken_artifacts::annotate_spoken_artifacts(&mut lines, &self.cwd);
                 }
-                prefix_hyperlink_lines(lines, "• ".dim(), "  ".into())
+                if matches!(self.phase, Some(codex_protocol::models::MessagePhase::FinalAnswer)) {
+                    final_message::render(lines, width)
+                } else {
+                    prefix_hyperlink_lines(lines, "• ".dim(), "  ".into())
+                }
             } else {
                 super::async_questions::render(
                     &self.markdown_source,
@@ -831,6 +844,10 @@ impl HistoryCell for AgentMarkdownCell {
 #[cfg(test)]
 #[path = "messages_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "final_message_tests.rs"]
+mod final_message_tests;
 
 /// Transient active-cell representation of the mutable tail of an agent stream.
 ///

@@ -168,6 +168,13 @@ impl ChatWidget {
             // Keep the raw cloud fragment for later joins, without a finalizer-added newline.
             let copy_source = interrupted_source.or(copy_source);
             if let Some(source) = source {
+                // Preserve provisional history publication order. Only the canonical final
+                // display needs a forced repaint to add its treatment to scrollback.
+                let scrollback_reflow = if matches!(phase, Some(MessagePhase::FinalAnswer)) {
+                    crate::app_event::ConsolidationScrollbackReflow::Required
+                } else {
+                    scrollback_reflow
+                };
                 let inline_visualization_context = self.thread_id.and_then(|thread_id| {
                     crate::inline_visualization::InlineVisualizationContext::from_config(
                         &self.config,

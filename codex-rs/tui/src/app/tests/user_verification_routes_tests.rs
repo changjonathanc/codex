@@ -301,6 +301,7 @@ async fn inactive_thread_user_verification_preserves_foreground_stream() -> Resu
                 emitted_cells,
                 source,
                 copy_source,
+                phase,
                 cwd,
                 inline_visualization_context,
                 scrollback_reflow,
@@ -315,7 +316,8 @@ async fn inactive_thread_user_verification_preserves_foreground_stream() -> Resu
                         &cwd,
                         inline_visualization_context,
                     )
-                    .with_copy_source(copy_source),
+                    .with_copy_source(copy_source)
+                    .with_phase(phase),
                     emitted_cells,
                     scrollback_reflow,
                     deferred_history_cell,

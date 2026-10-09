@@ -104,6 +104,7 @@ mod base;
 mod delegated_message;
 mod dynamic;
 mod exec;
+mod final_message;
 mod hook_cell;
 mod markdown_render_cache;
 mod mcp;
