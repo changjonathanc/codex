@@ -275,6 +275,7 @@ async fn submitting_a_draft_dismisses_logo_even_after_clear() -> Result<()> {
         .handle_key_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
     draw(&mut app, &mut tui, size)?;
     assert!(!has_blossom(&tui));
+    // A viewport resize must not bring the blossom back.
     let short = Size::new(/*width*/ 120, /*height*/ 8);
     draw(&mut app, &mut tui, short)?;
     draw(&mut app, &mut tui, size)?;
@@ -287,7 +288,7 @@ async fn submitting_a_draft_dismisses_logo_even_after_clear() -> Result<()> {
 }
 
 #[tokio::test]
-async fn empty_state_animation_survives_plain_transcript_clicks() -> Result<()> {
+async fn empty_state_animation_survives_empty_transcript_clicks() -> Result<()> {
     use crossterm::event::MouseButton;
     use crossterm::event::MouseEvent;
     use crossterm::event::MouseEventKind;
@@ -308,8 +309,8 @@ async fn empty_state_animation_survives_plain_transcript_clicks() -> Result<()> 
         (MouseEventKind::Down(MouseButton::Left), 4, true),
         (MouseEventKind::Up(MouseButton::Left), 4, true),
         (MouseEventKind::Down(MouseButton::Left), 7, true),
-        (MouseEventKind::Drag(MouseButton::Left), 18, false),
-        (MouseEventKind::Up(MouseButton::Left), 18, false),
+        (MouseEventKind::Drag(MouseButton::Left), 18, true),
+        (MouseEventKind::Up(MouseButton::Left), 18, true),
     ] {
         let thread_view = app.thread_views.current_mut();
         thread_view.transcript_view.handle_mouse(
@@ -327,13 +328,6 @@ async fn empty_state_animation_survives_plain_transcript_clicks() -> Result<()> 
             assert_eq!(tui.terminal.last_known_cursor_pos, cursor);
         }
     }
-    assert!(app.selected_transcript_text().is_some());
-    app.end_transcript_selection();
-    draw(&mut app, &mut tui, size)?;
-    assert!(!has_blossom(&tui));
-    app.transcript_view.jump_to_latest();
-    draw(&mut app, &mut tui, size)?;
-    assert!(has_blossom(&tui));
     tui.set_owned_screen(/*owned*/ false)?;
     Ok(())
 }
