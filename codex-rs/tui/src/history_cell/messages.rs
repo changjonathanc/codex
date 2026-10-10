@@ -20,6 +20,7 @@ pub(crate) struct UserHistoryCell {
     pub text_elements: Vec<TextElement>,
     pub local_image_paths: Vec<PathBuf>,
     pub remote_image_urls: Vec<String>,
+    pub(crate) timestamp: Option<chrono::DateTime<chrono::Local>>,
     pub(crate) presentation: UserMessagePresentation,
 }
 
@@ -329,7 +330,13 @@ impl HistoryCell for UserHistoryCell {
         if wrapped_images.is_empty() && wrapped_message.is_empty() {
             return Vec::new();
         }
-        let mut lines = vec![HyperlinkLine::new(Line::from("").style(style))];
+
+        let mut lines = Vec::new();
+        if let Some(timestamp) = self.timestamp {
+            lines.extend(super::user_message_timestamp::divider(timestamp, width));
+        }
+        lines.push(HyperlinkLine::new(Line::from("").style(style)));
+
         if !wrapped_images.is_empty() {
             lines.extend(prefix_hyperlink_lines(
                 wrapped_images,
@@ -927,6 +934,7 @@ pub(crate) fn new_user_prompt(
         local_image_paths,
         remote_image_urls,
         presentation: UserMessagePresentation::default(),
+        timestamp: None,
     }
 }
 

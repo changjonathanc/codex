@@ -10,7 +10,7 @@ use crate::app_server_session::thread_items_page_params;
 use crate::pager_overlay::TranscriptHistoryState;
 use crate::thread_transcript::RawReasoningVisibility;
 use crate::thread_transcript::TranscriptCells;
-use crate::thread_transcript::thread_items_to_transcript_cells;
+use crate::thread_transcript::thread_items_to_transcript_cells_with_timestamps;
 use codex_app_server_protocol::ClientRequest;
 use codex_app_server_protocol::ThreadItemsListResponse;
 
@@ -20,6 +20,11 @@ mod completion;
 mod page_view;
 
 const SCROLLBACK_REFILL_MAX_WAIT: Duration = Duration::from_secs(5);
+
+struct TimestampedHistoryItems<'a> {
+    items: Vec<ThreadItem>,
+    timestamps: Option<&'a HashMap<String, i64>>,
+}
 
 impl App {
     /// Start one bounded page request shared by scrollback refill and the transcript overlay.
@@ -174,7 +179,11 @@ impl App {
             .view_for_thread(thread_id)
             .and_then(|target| split_image_insertion(&target.transcript_cells, split_turn));
         let (mut cells, split_images) = self.project_older_history_cells(
-            items,
+            TimestampedHistoryItems {
+                items,
+                timestamps: app_server.user_message_timestamps(thread_id),
+            },
+
             &turns,
             &hidden_item_ids,
             thread_id,
@@ -201,7 +210,15 @@ impl App {
         {
             self.close_transcript_overlay(tui);
         }
-        merge_older_turns(&mut store.lock().await.turns, turns);
+        {
+            let mut store = store.lock().await;
+            if let Some(session) = &mut store.session
+                && let Some(timestamps) = app_server.user_message_timestamps(thread_id)
+            {
+                session.user_message_timestamps.extend(timestamps.clone());
+            }
+            merge_older_turns(&mut store.turns, turns);
+        }
 
         if parked || tui.is_owned_screen() {
             self.finish_owned_history_page(tui, app_server, thread_id);
@@ -232,7 +249,7 @@ impl App {
     )]
     fn project_older_history_cells(
         &mut self,
-        mut items: Vec<(String, ThreadItemPayload)>,
+        items: TimestampedHistoryItems<'_>,
         turns: &[Turn],
         hidden_item_ids: &HashSet<(&str, &str)>,
         thread_id: ThreadId,
@@ -240,6 +257,7 @@ impl App {
         visibility: RawReasoningVisibility,
         relocate_split_images: bool,
     ) -> (TranscriptCells, TranscriptCells) {
+        let TimestampedHistoryItems { mut items, timestamps } = items;
         let mut unfinished = HashSet::new();
         if matches!(self.app_server_target, AppServerTarget::Cloud)
             && let Some(thread) = self.view_for_thread_mut(thread_id)
@@ -268,12 +286,13 @@ impl App {
         let mut cells = Vec::new();
         let mut split_images = Vec::new();
         let project = |items: &[(String, ThreadItemPayload)], config: &Config| {
-            thread_items_to_transcript_cells(
+            thread_items_to_transcript_cells_with_timestamps(
                 Some(thread_id),
                 cwd,
                 items.iter().map(|(_, item)| item.clone()),
                 visibility,
                 Some(config),
+                timestamps,
             )
         };
         for (range, turn_end) in completion::group_turn_items(&items, turns) {

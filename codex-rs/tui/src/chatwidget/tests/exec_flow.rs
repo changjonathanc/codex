@@ -1399,6 +1399,7 @@ async fn bang_shell_enter_while_task_running_submits_run_user_shell_command() {
         confirmed_permissions: None,
         default_environment_cwd: None,
         daybreak_enabled: false,
+        user_message_timestamps: Default::default(),
         windows_sandbox_host: crate::app::WindowsSandboxHost::Local,
         thread_id,
         forked_from_id: None,

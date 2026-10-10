@@ -32,6 +32,8 @@ pub(super) struct TurnLifecycleState {
     pub(super) rendered_completion_turn_ids: HashMap<String, bool>,
     pub(super) generated_images: crate::history_cell::PendingGeneratedImages,
     pub(super) goal_status_active_turn_started_at: Option<Instant>,
+    pub(super) user_message_started_at_ms: HashMap<String, i64>,
+    pub(super) replay_user_message_timestamp_ms: Option<i64>,
 }
 
 impl TurnLifecycleState {
@@ -49,6 +51,8 @@ impl TurnLifecycleState {
             rendered_completion_turn_ids: HashMap::new(),
             generated_images: Default::default(),
             goal_status_active_turn_started_at: None,
+            user_message_started_at_ms: HashMap::new(),
+            replay_user_message_timestamp_ms: None,
         }
     }
 
@@ -89,6 +93,8 @@ impl TurnLifecycleState {
         self.budget_limited_turn_ids.clear();
         self.rendered_completion_turn_ids.clear();
         self.generated_images = Default::default();
+        self.user_message_started_at_ms.clear();
+        self.replay_user_message_timestamp_ms = None;
     }
 
     pub(super) fn set_prevent_idle_sleep(&mut self, enabled: bool) {

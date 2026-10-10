@@ -1280,6 +1280,7 @@ mod tests {
 
         cells.push(Arc::new(UserHistoryCell {
             presentation: Default::default(),
+            timestamp: None,
             message: "hello".to_string(),
             text_elements: Vec::new(),
             local_image_paths: Vec::new(),

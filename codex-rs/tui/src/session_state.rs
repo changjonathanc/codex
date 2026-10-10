@@ -93,6 +93,8 @@ pub(crate) struct ThreadSessionState {
     /// Inferred child sessions can carry settings copied from the primary thread.
     pub(crate) thread_settings_confirmed: bool,
     pub(crate) daybreak_enabled: bool,
+    /// Saved user-message times from loaded history pages, keyed by item id.
+    pub(crate) user_message_timestamps: std::collections::HashMap<String, i64>,
     pub(crate) windows_sandbox_host: crate::app::WindowsSandboxHost,
     pub(crate) thread_id: ThreadId,
     pub(crate) forked_from_id: Option<ThreadId>,

@@ -128,6 +128,10 @@ impl AppServerSession {
         .map_err(color_eyre::eyre::Report::msg)?;
         session.read_only_history = true;
         self.freeze_viewed_receipt(thread_id);
+        session.user_message_timestamps = self
+            .user_message_timestamps(thread_id)
+            .cloned()
+            .unwrap_or_default();
         Ok((
             AppServerStartedThread {
                 session,
@@ -495,6 +499,10 @@ impl AppServerSession {
             started_thread_from_resume_response(response, local_settings, self.path_convention())
                 .await?;
         started.session.fork_parent_title = fork_parent_title;
+        started.session.user_message_timestamps = self
+            .user_message_timestamps(thread_id)
+            .cloned()
+            .unwrap_or_default();
         if self.task_tools_available(thread_id) {
             self.remember_task_tool_thread(thread_id);
             started.task_tools_available = true;

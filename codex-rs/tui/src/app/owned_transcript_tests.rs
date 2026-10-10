@@ -26,6 +26,7 @@ use ratatui::buffer::Buffer;
 pub(in crate::app) fn user_cell(message: &str) -> Arc<dyn HistoryCell> {
     Arc::new(UserHistoryCell {
         presentation: Default::default(),
+        timestamp: None,
         message: message.to_string(),
         text_elements: Vec::new(),
         local_image_paths: Vec::new(),
@@ -40,6 +41,7 @@ pub(in crate::app) fn attach_thread(app: &mut App, thread_id: ThreadId) {
         confirmed_permissions: None,
         default_environment_cwd: None,
         daybreak_enabled: false,
+        user_message_timestamps: Default::default(),
         windows_sandbox_host: crate::app::WindowsSandboxHost::Local,
         thread_id,
         forked_from_id: None,

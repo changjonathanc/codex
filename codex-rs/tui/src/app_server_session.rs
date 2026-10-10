@@ -423,6 +423,7 @@ pub(crate) struct AppServerSession {
     pub(crate) attempted_revision: Option<String>,
     pub(crate) frozen_receipt: Option<(ThreadId, String)>,
     pub(crate) unread_revisions: HashMap<ThreadId, String>,
+    user_message_timestamps: HashMap<ThreadId, HashMap<String, i64>>,
     task_tool_threads: HashSet<ThreadId>,
     task_tool_capabilities_dir: Option<AbsolutePathBuf>,
     pub(crate) task_search: crate::task_mentions::TaskSearch,
@@ -721,6 +722,7 @@ impl AppServerSession {
             attempted_revision: None,
             frozen_receipt: None,
             unread_revisions: HashMap::new(),
+            user_message_timestamps: HashMap::new(),
             task_tool_threads: HashSet::new(),
             task_tool_capabilities_dir: None,
             task_search: crate::task_mentions::TaskSearch::default(),
@@ -1867,6 +1869,10 @@ impl AppServerSession {
             started.session.daybreak_enabled = false;
         }
         started.session.fork_parent_title = fork_parent.and_then(|thread| thread.name);
+        started.session.user_message_timestamps = self
+            .user_message_timestamps(started.session.thread_id)
+            .cloned()
+            .unwrap_or_default();
         if self.task_tools_available(thread_id) {
             started.task_tools_available = true;
             self.remember_task_tool_thread(started.session.thread_id);
@@ -3564,6 +3570,7 @@ async fn thread_session_state_from_thread_response(
         default_environment_cwd: crate::session_state::default_environment_cwd(
             environments.unwrap_or_default(),
         ),
+        user_message_timestamps: Default::default(),
         thread_id,
         forked_from_id,
         fork_parent_title: None,

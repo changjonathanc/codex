@@ -64,6 +64,7 @@ pub(super) fn configured_thread_session(
         )),
         default_environment_cwd: None,
         daybreak_enabled: false,
+        user_message_timestamps: Default::default(),
         windows_sandbox_host: crate::app::WindowsSandboxHost::Local,
         thread_id,
         forked_from_id: None,

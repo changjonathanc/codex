@@ -479,8 +479,15 @@ impl ChatWidget {
                     _ => None,
                 });
             let mut replaying_delegation = false;
+            let mut first_user_timestamp =
+                started_at.and_then(|seconds| seconds.checked_mul(/*rhs*/ 1000));
             for (item_index, entry) in items.into_iter().enumerate() {
                 let item = entry.payload;
+                if matches!(&item, ThreadItemPayload::UserMessage { .. }) {
+                    self.turn_lifecycle.replay_user_message_timestamp_ms =
+                        entry.started_at_ms.or(entry.completed_at_ms).or(first_user_timestamp.take());
+                    first_user_timestamp = None;
+                }
                 if matches!(&item, ThreadItemPayload::UserMessage { content, .. }
                     if realtime::realtime_delegation_input(content).is_some())
                 {
@@ -642,6 +649,7 @@ impl ChatWidget {
                     self.transcript.recording_historical_order = None;
                 }
             }
+            self.turn_lifecycle.replay_user_message_timestamp_ms = None;
             // Previously terminal rows stay in place. Only the prior live turn can need settlement.
             if prior.is_some() && !was_active {
                 continue;
@@ -744,6 +752,12 @@ impl ChatWidget {
                         .insert(id.clone(), (None, 0));
                 }
                 let held = !from_replay && self.input_queue.recovered_answers;
+                self.turn_lifecycle.replay_user_message_timestamp_ms = self
+                    .turn_lifecycle
+                    .user_message_started_at_ms
+                    .get(&id)
+                    .copied()
+                    .or(self.turn_lifecycle.replay_user_message_timestamp_ms);
                 if let Some(replies) = crate::async_question_reply::parse_input(&content) {
                     let ids = replies
                         .into_iter()
@@ -771,6 +785,7 @@ impl ChatWidget {
                 if held && !self.input_queue.recovered_answers {
                     self.maybe_send_next_queued_input();
                 }
+                self.turn_lifecycle.replay_user_message_timestamp_ms = None;
             }
             ThreadItemPayload::AgentMessage {
                 id,

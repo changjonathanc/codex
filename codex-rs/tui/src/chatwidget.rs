@@ -388,6 +388,7 @@ mod replay;
 pub(crate) use replay::CloudReplayCorrections;
 mod review;
 mod review_popups;
+mod user_message_timestamps;
 use self::review::ReviewState;
 mod safety_buffering;
 mod safety_recourse;
@@ -1442,7 +1443,8 @@ impl ChatWidget {
                     mention_bindings,
                     pending_pastes: Vec::new(),
                 });
-            self.on_user_message_display(display);
+            let timestamp = self.turn_lifecycle.replay_user_message_timestamp_ms.take();
+            self.on_user_message_display_at(display, timestamp);
             return;
         }
 
@@ -1507,29 +1509,6 @@ impl ChatWidget {
         {
             self.reconcile_recovered_messages(&[client_id.to_string()]);
             self.maybe_send_next_queued_input();
-        }
-    }
-
-    fn on_user_message_display(&mut self, display: UserMessageDisplay) {
-        self.last_rendered_user_message_display = Some(display.clone());
-        self.last_rendered_user_message_client_id = None;
-        let cloud = self.transcript.replayed_cloud_text.is_some();
-        let cloud_prompt_id = self.transcript.cloud_prompt_id.take().filter(|_| cloud);
-        if !display.message.trim().is_empty()
-            || !display.text_elements.is_empty()
-            || !display.local_images.is_empty()
-            || !display.remote_image_urls.is_empty()
-        {
-            self.add_to_history(
-                history_cell::new_user_prompt(
-                    display.message,
-                    display.text_elements,
-                    display.local_images,
-                    display.remote_image_urls,
-                )
-                .with_async_replies(display.replies, self.config.cwd.as_path())
-                .with_cloud_prompt_id(cloud_prompt_id),
-            );
         }
     }
 

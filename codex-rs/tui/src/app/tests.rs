@@ -8914,6 +8914,7 @@ async fn render_clear_ui_header_after_long_transcript_for_snapshot() -> String {
     let user_cell = |text: &str| -> Arc<dyn HistoryCell> {
         Arc::new(UserHistoryCell {
             presentation: Default::default(),
+            timestamp: None,
             message: text.to_string(),
             text_elements: Vec::new(),
             local_image_paths: Vec::new(),
@@ -8933,6 +8934,7 @@ async fn render_clear_ui_header_after_long_transcript_for_snapshot() -> String {
             confirmed_permissions: None,
             default_environment_cwd: None,
             daybreak_enabled: false,
+            user_message_timestamps: Default::default(),
             windows_sandbox_host: crate::app::WindowsSandboxHost::Local,
             thread_id: ThreadId::new(),
             forked_from_id: None,
@@ -9638,6 +9640,7 @@ pub(super) fn test_thread_session(thread_id: ThreadId, cwd: PathBuf) -> ThreadSe
         confirmed_permissions: None,
         default_environment_cwd: None,
         daybreak_enabled: false,
+        user_message_timestamps: Default::default(),
         windows_sandbox_host: crate::app::WindowsSandboxHost::Local,
         thread_id,
         forked_from_id: None,
@@ -10880,6 +10883,7 @@ async fn backtrack_selection_preserves_selected_prompt_and_requests_branch() {
      -> Arc<dyn HistoryCell> {
         Arc::new(UserHistoryCell {
             presentation: Default::default(),
+            timestamp: None,
             message: text.to_string(),
             text_elements,
             local_image_paths,
@@ -10900,6 +10904,7 @@ async fn backtrack_selection_preserves_selected_prompt_and_requests_branch() {
             confirmed_permissions: None,
             default_environment_cwd: None,
             daybreak_enabled: false,
+            user_message_timestamps: Default::default(),
             windows_sandbox_host: crate::app::WindowsSandboxHost::Local,
             thread_id: ThreadId::new(),
             forked_from_id: None,
@@ -10976,6 +10981,7 @@ async fn backtrack_selection_preserves_selected_prompt_and_requests_branch() {
         confirmed_permissions: None,
         default_environment_cwd: None,
         daybreak_enabled: false,
+        user_message_timestamps: Default::default(),
         windows_sandbox_host: crate::app::WindowsSandboxHost::Local,
         thread_id: base_id,
         forked_from_id: None,
@@ -12398,6 +12404,7 @@ async fn new_session_requests_shutdown_for_previous_conversation() {
             confirmed_permissions: None,
             default_environment_cwd: None,
             daybreak_enabled: false,
+            user_message_timestamps: Default::default(),
             windows_sandbox_host: crate::app::WindowsSandboxHost::Local,
             thread_id,
             forked_from_id: None,
@@ -13226,6 +13233,7 @@ async fn clear_only_ui_reset_preserves_chat_session_state() {
         .apply_external_edit("draft prompt".to_string());
     app.transcript_cells = vec![Arc::new(UserHistoryCell {
         presentation: Default::default(),
+        timestamp: None,
         message: "old message".to_string(),
         text_elements: Vec::new(),
         local_image_paths: Vec::new(),

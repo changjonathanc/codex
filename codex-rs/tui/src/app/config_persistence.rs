@@ -2053,6 +2053,7 @@ enabled = false
             confirmed_permissions: None,
             default_environment_cwd: None,
             daybreak_enabled: false,
+            user_message_timestamps: Default::default(),
             windows_sandbox_host: crate::app::WindowsSandboxHost::Local,
             thread_id: ThreadId::new(),
             forked_from_id: None,
