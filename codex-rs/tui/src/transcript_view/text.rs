@@ -426,8 +426,14 @@ impl TextLayout {
 
     /// Source text between adjacent retained fragments; distinct logical lines have a hard break.
     pub(super) fn separator_after(&self, next: &Self) -> &str {
-        if let Some(previous) = self.logical.last()
-            && let Some(next) = next.logical.first()
+        if let Some(previous) = self
+            .logical
+            .iter()
+            .rfind(|line| line.origin.decoration.is_none())
+            && let Some(next) = next
+                .logical
+                .iter()
+                .find(|line| line.origin.decoration.is_none())
             && std::sync::Arc::ptr_eq(&previous.origin.text, &next.origin.text)
             && let Some(gap) = previous
                 .origin
@@ -441,7 +447,7 @@ impl TextLayout {
     }
 
     fn logical_sources(&self) -> impl Iterator<Item = (usize, &LogicalLineSource)> {
-        self.logical.iter().scan(0, |offset, line| {
+        self.logical.iter().filter(|line| line.origin.decoration.is_none()).scan(0, |offset, line| {
             let start = *offset;
             *offset += line.origin.range.len() + 1;
             Some((start, &line.origin))
@@ -1209,10 +1215,26 @@ impl TextLayout {
         let width = width.max(/*other*/ 1);
         let mut text = String::new();
         let mut rows = Vec::new();
-        for (index, line) in logical.iter().enumerate() {
-            if index > 0 {
+        let mut has_content = false;
+        for line in &logical {
+            if let Some(decoration) = line.origin.decoration {
+                rows.push(TextRow {
+                    visual: None,
+                    marker_only: false,
+                    line: HyperlinkLine::new(decoration.render(width).style(line.line.line.style)),
+                    source: text.len()..text.len(),
+                    line_end: None,
+                    content_width: width,
+                    first_column: 0,
+                    prefix_columns: 0,
+                    tabs: tabs::TabStops::default(),
+                });
+                continue;
+            }
+            if has_content {
                 text.push('\n');
             }
+            has_content = true;
             let start = text.len();
             text.extend(
                 line.line

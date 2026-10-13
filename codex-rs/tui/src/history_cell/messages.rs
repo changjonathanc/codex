@@ -774,9 +774,17 @@ impl AgentMarkdownCell {
         list_spacing: crate::markdown_render::ListSpacing,
     ) -> Vec<HyperlinkLine> {
         let render = || {
-            let Some(wrap_width) =
-                crate::width::usable_content_width_u16(width, /*reserved_cols*/ 2)
+            // Final answers have no body gutter; ordinary messages keep their bullet prefix.
+            let final_answer = matches!(
+                self.phase,
+                Some(codex_protocol::models::MessagePhase::FinalAnswer)
+            );
+            let reserved_cols = if final_answer && self.question_titles.is_empty() { 0 } else { 2 };
+            let Some(wrap_width) = crate::width::usable_content_width_u16(width, reserved_cols)
             else {
+                if final_answer {
+                    return Vec::new();
+                }
                 return prefix_hyperlink_lines(
                     vec![HyperlinkLine::new(Line::default())],
                     "• ".dim(),
@@ -800,7 +808,7 @@ impl AgentMarkdownCell {
                 if self.spoken_artifacts {
                     super::spoken_artifacts::annotate_spoken_artifacts(&mut lines, &self.cwd);
                 }
-                if matches!(self.phase, Some(codex_protocol::models::MessagePhase::FinalAnswer)) {
+                if final_answer {
                     final_message::render(lines, width, self.final_message_color)
                 } else {
                     prefix_hyperlink_lines(lines, "• ".dim(), "  ".into())
