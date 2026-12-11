@@ -59,7 +59,11 @@ async fn bedrock_astra_model_and_reasoning_pickers() {
         chat.handle_key_event(KeyEvent::from(KeyCode::Char('6')));
         let selected =
             std::iter::from_fn(|| events.try_recv().ok()).find_map(|event| match event {
-                AppEvent::UpdateReasoningEffort(Some(effort)) => Some(effort),
+                AppEvent::AstraSelectedFromModelPicker {
+                    thread_id,
+                    model,
+                    action: AstraModelPickerAction::ApplyModelSelection { effort },
+                } if Some(thread_id) == chat.thread_id && model == astra_model => effort,
                 _ => None,
             });
         assert_eq!(selected, Some(ReasoningEffortConfig::Ultra));

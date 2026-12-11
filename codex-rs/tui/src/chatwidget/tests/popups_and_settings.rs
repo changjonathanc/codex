@@ -4126,7 +4126,10 @@ async fn select_ultra_with_multi_agent_thread_limit(max_threads: usize) -> (bool
     let mut warnings = Vec::new();
     while let Ok(event) = rx.try_recv() {
         match event {
-            AppEvent::UpdateReasoningEffort(Some(ReasoningEffortConfig::Ultra)) => {
+            AppEvent::ApplyModelSelection {
+                model,
+                effort: Some(ReasoningEffortConfig::Ultra),
+            } if model == "gpt-5.5" => {
                 selected_ultra = true;
             }
             AppEvent::InsertHistoryCell(cell) => {
@@ -4530,7 +4533,10 @@ async fn advanced_only_reasoning_option_is_selected_directly() {
     let events = std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
     assert!(events.iter().any(|event| matches!(
         event,
-        AppEvent::UpdateReasoningEffort(Some(ReasoningEffortConfig::Ultra))
+        AppEvent::ApplyModelSelection {
+            model,
+            effort: Some(ReasoningEffortConfig::Ultra),
+        } if model == "gpt-5.5"
     )));
 }
 
