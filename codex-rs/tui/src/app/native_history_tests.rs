@@ -155,7 +155,7 @@ async fn settled_tool_precedes_queued_output_and_is_not_emitted_twice() -> Resul
     insta::assert_snapshot!(&text[text.find("later output 4096").unwrap()..], @"
     later output 4096
 
-    • Ran build
+    • Ran (0ms) build
       └ built
     ");
     let answer = text.find("Introduction and conclusion").unwrap();

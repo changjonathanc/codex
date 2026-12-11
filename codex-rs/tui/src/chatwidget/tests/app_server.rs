@@ -806,13 +806,13 @@ async fn thread_settings_updated_during_replay_restores_effort_without_animating
         chat.handle_server_notification(settings(ReasoningEffortConfig::Ultra), replay);
         insta::assert_snapshot!(render_bottom_popup(&chat, /*width*/ 80), @"
         ────────────────────────────────────────────────────────────────────────────────
-        » Ask Codex to do anything
+        › Ask Codex to do anything
         ────────────────────────────────────────────────────────────────────────────────
           gpt-5.2 ultra
           ? for shortcuts
         ");
 
-        // A live change still starts by showing the outgoing Ultra status line.
+        // The fork also shows live effort changes immediately.
         chat.handle_server_notification(
             settings(ReasoningEffortConfig::Max),
             /*replay_kind*/ None,
@@ -821,7 +821,9 @@ async fn thread_settings_updated_during_replay_restores_effort_without_animating
             chat.current_reasoning_effort(),
             Some(ReasoningEffortConfig::Max)
         );
-        assert!(render_bottom_popup(&chat, /*width*/ 80).contains("ultra"));
+        let live = render_bottom_popup(&chat, /*width*/ 80);
+        assert!(live.contains("gpt-5.2 max"));
+        assert!(!live.contains("ultra"));
     });
 }
 

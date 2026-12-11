@@ -1727,7 +1727,8 @@ fn tool_groups_expand_independently_inside_a_completed_turn() {
 
     • The path is valid.
 
-    • The fixture is missing.
+    ────────────────────────────────────────────────────
+    The fixture is missing.
     ");
 
     // The wrapped prompt is taller than this viewport. Keyboard expansion keeps its control visible.

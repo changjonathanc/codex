@@ -256,7 +256,8 @@ async fn generated_image_from_an_older_page_follows_its_answer() {
         assert_eq!(
             rows,
             [
-                "• Here is the drawing.",
+                "────────────────────────────────────────────────────────────────────────────────",
+                "Here is the drawing.",
                 "  Generated image",
                 if completed {
                     "  Worked for 2s"

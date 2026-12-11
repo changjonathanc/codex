@@ -405,7 +405,9 @@ async fn cloud_fresh_session_refreshes_account_without_project_config() -> Resul
         let history = std::iter::from_fn(|| events.try_recv().ok())
             .filter_map(|event| match event {
                 AppEvent::InsertHistoryCell(cell) => {
-                    Some(lines_to_single_string(&cell.display_lines(/*width*/ 1000)))
+                    // The fork retains session metadata without showing a startup banner.
+                    assert!(cell.display_lines(/*width*/ 1000).is_empty());
+                    Some(lines_to_single_string(&cell.raw_lines()))
                 }
                 _ => None,
             })
@@ -413,8 +415,9 @@ async fn cloud_fresh_session_refreshes_account_without_project_config() -> Resul
             .join("\n");
         insta::allow_duplicates! {
             insta::assert_snapshot!(normalize_snapshot_paths(history).trim(), @"
-            >_ OpenAI Codex (v0.0.0)
-                 /tmp/project
+            OpenAI Codex (v0.0.0)
+            model: gpt-test
+            directory: /tmp/project
             ");
         }
     }
