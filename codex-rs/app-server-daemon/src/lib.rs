@@ -1136,6 +1136,10 @@ impl Daemon {
 
         if update_loop::UpdateSource::for_version(env!("CARGO_PKG_VERSION"))
             == update_loop::UpdateSource::ExternalPackage
+            && let Some(home) = self.settings_file.parent().and_then(Path::parent)
+            && self
+                .managed_codex_bin
+                .starts_with(home.join("packages/standalone"))
         {
             return Err(update_loop::UpdateSource::ExternalPackage
                 .missing_install_error(&self.managed_codex_bin));
