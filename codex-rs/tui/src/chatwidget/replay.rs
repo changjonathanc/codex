@@ -484,8 +484,10 @@ impl ChatWidget {
             for (item_index, entry) in items.into_iter().enumerate() {
                 let item = entry.payload;
                 if matches!(&item, ThreadItemPayload::UserMessage { .. }) {
-                    self.turn_lifecycle.replay_user_message_timestamp_ms =
-                        entry.started_at_ms.or(entry.completed_at_ms).or(first_user_timestamp.take());
+                    self.turn_lifecycle.replay_user_message_timestamp_ms = entry
+                        .started_at_ms
+                        .or(entry.completed_at_ms)
+                        .or(first_user_timestamp.take());
                     first_user_timestamp = None;
                 }
                 if matches!(&item, ThreadItemPayload::UserMessage { content, .. }

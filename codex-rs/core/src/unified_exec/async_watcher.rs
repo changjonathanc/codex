@@ -132,6 +132,7 @@ pub(crate) fn start_streaming_output(process: &UnifiedExecProcess, context: &Uni
 pub(crate) fn exit_watcher(
     process: Arc<UnifiedExecProcess>,
     exit_notice: Option<Arc<super::exit_notice::ExitNotice>>,
+    timeout: Option<Duration>,
     context: &UnifiedExecContext,
     command: Vec<String>,
     cwd: PathUri,
@@ -194,6 +195,7 @@ pub(crate) fn exit_watcher(
                 command,
                 cwd,
                 Some(process_id.to_string()),
+                timeout,
                 plugin_attribution,
                 output_buffer,
                 String::new(),
@@ -222,6 +224,7 @@ pub(crate) fn exit_watcher(
                 command,
                 cwd,
                 Some(process_id.to_string()),
+                timeout,
                 plugin_attribution,
                 output_buffer,
                 String::new(),
@@ -339,6 +342,7 @@ pub(crate) async fn emit_exec_end_for_unified_exec(
     command: Vec<String>,
     cwd: PathUri,
     process_id: Option<String>,
+    timeout: Option<Duration>,
     plugin_attribution: Option<PluginCommandAttribution>,
     output_buffer: Arc<Mutex<OutputBuffers>>,
     fallback_output: String,
@@ -368,6 +372,7 @@ pub(crate) async fn emit_exec_end_for_unified_exec(
         cwd,
         ExecCommandSource::UnifiedExecStartup,
         process_id,
+        timeout,
         plugin_attribution,
     );
     emitter
@@ -391,6 +396,7 @@ pub(crate) async fn emit_failed_exec_end_for_unified_exec(
     command: Vec<String>,
     cwd: PathUri,
     process_id: Option<String>,
+    timeout: Option<Duration>,
     plugin_attribution: Option<PluginCommandAttribution>,
     output_buffer: Arc<Mutex<OutputBuffers>>,
     fallback_output: String,
@@ -428,6 +434,7 @@ pub(crate) async fn emit_failed_exec_end_for_unified_exec(
         cwd,
         ExecCommandSource::UnifiedExecStartup,
         process_id,
+        timeout,
         plugin_attribution,
     );
     emitter

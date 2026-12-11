@@ -623,6 +623,7 @@ fn accepted_find_pins_an_expanded_match_before_select_mode_exits() {
     );
     let command = crate::exec_cell::ExecCell::new(
         crate::exec_cell::ExecCall {
+            timeout: None,
             call_id: "command".to_string(),
             command: vec!["echo".to_string()],
             parsed: Vec::new(),

@@ -28,7 +28,7 @@ async fn user_message_timestamps_load_from_config_and_default_to_off() -> anyhow
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .build()
             .await?;
-        let local = LocalSettings::from(&config);
+        let local = LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
         assert_eq!(local.tui.user_message_timestamps, expected);
         let typed: codex_config::config_toml::ConfigToml =
             toml::from_str(&format!("[tui]\n{setting}\n"))?;
@@ -49,7 +49,7 @@ async fn final_message_color_loads_from_the_user_config_file() -> anyhow::Result
         .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
         .build()
         .await?;
-    let local = LocalSettings::from(&config);
+    let local = LocalSettings::from_layers(&config.codex_home, &config.config_layer_stack)?;
     assert_eq!(
         local.tui.final_message_color.unwrap().rgb(),
         [137, 180, 250]

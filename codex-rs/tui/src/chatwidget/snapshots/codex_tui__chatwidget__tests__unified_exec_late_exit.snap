@@ -8,12 +8,12 @@ Active
 Native scrollback
 • Started sleep 20; echo marker; exit 1
 
-• Ran echo quick
+• Ran (5ms) echo quick
   └ quick
 
 • Finished.
 
-• Ran sleep 20; echo marker; exit 1
+• Ran (5ms) sleep 20; echo marker; exit 1
   └ marker
 
 Transcript after exit

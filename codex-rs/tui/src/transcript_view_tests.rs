@@ -1551,6 +1551,7 @@ fn hidden_reasoning_keeps_the_next_command_in_the_same_tool_group() {
             vec!["just".into(), id.into()],
             Vec::new(),
             codex_app_server_protocol::CommandExecutionSource::Agent,
+            /*timeout*/ None,
             /*interaction_input*/ None,
             /*animations_enabled*/ false,
         )
@@ -1580,6 +1581,7 @@ fn late_command_completion_keeps_tool_groups_independent() {
             vec!["check".into()],
             Vec::new(),
             CommandExecutionSource::Agent,
+            /*timeout*/ None,
             /*interaction_input*/ None,
             /*animations_enabled*/ false,
         )
@@ -1690,6 +1692,7 @@ fn tool_groups_expand_independently_inside_a_completed_turn() {
             vec!["echo".into(), id.into()],
             Vec::new(),
             CommandExecutionSource::Agent,
+            /*timeout*/ None,
             /*interaction_input*/ None,
             /*animations_enabled*/ false,
         );
@@ -1886,6 +1889,7 @@ fn live_search_group_keeps_its_summary_in_the_parked_pane() {
         first_call.clone(),
         parse_command(&first_call),
         CommandExecutionSource::Agent,
+        /*timeout*/ None,
         /*interaction_input*/ None,
         /*animations_enabled*/ false,
     );
@@ -1898,6 +1902,7 @@ fn live_search_group_keeps_its_summary_in_the_parked_pane() {
         second_call.clone(),
         parse_command(&second_call),
         CommandExecutionSource::Agent,
+        /*timeout*/ None,
         /*interaction_input*/ None
     ));
     let (summary, expanded) =

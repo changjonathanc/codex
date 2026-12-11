@@ -1946,6 +1946,7 @@ async fn thread_items_list_defers_requested_outputs() -> Result<()> {
             thread_id,
             "turn",
             CoreTurnItem::CommandExecution(CommandExecutionItem {
+                timeout_ms: None,
                 id: id.to_string(),
                 command: vec!["ls".to_string()],
                 cwd: codex_home.path().abs().into(),

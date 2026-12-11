@@ -17,7 +17,7 @@ fn final_message_top_separator_layout() {
     for width in [80, 48, 24] {
         for (sample, source) in [("short", ANSWER), ("rich", RICH_ANSWER)] {
             let cell = AgentMarkdownCell::new(source.into(), Path::new("/tmp"))
-                .with_message_phase(Some(MessagePhase::FinalAnswer));
+                .with_phase(Some(MessagePhase::FinalAnswer));
             let lines = cell.display_hyperlink_lines(width);
             assert!(lines.iter().all(|line| line.width() <= usize::from(width)));
             assert_eq!(cell.transcript_hyperlink_lines(width), lines);
@@ -44,7 +44,7 @@ fn final_message_top_separator_preserves_hyperlink_ranges_and_resize() {
         "[Review](https://example.test/review) and 中文 café".into(),
         Path::new("/tmp"),
     )
-    .with_message_phase(Some(MessagePhase::FinalAnswer));
+    .with_phase(Some(MessagePhase::FinalAnswer));
     for width in [80, 24, 18, 17, 10] {
         let lines = cell.display_hyperlink_lines(width);
         assert!(lines.iter().all(|line| line.width() <= usize::from(width)));
@@ -80,16 +80,15 @@ fn final_message_top_separator_preserves_hyperlink_ranges_and_resize() {
 fn only_explicit_final_answers_get_a_treatment() {
     let plain = AgentMarkdownCell::new(ANSWER.into(), Path::new("/tmp"));
     for phase in [None, Some(MessagePhase::Commentary)] {
-        let cell =
-            AgentMarkdownCell::new(ANSWER.into(), Path::new("/tmp")).with_message_phase(phase);
+        let cell = AgentMarkdownCell::new(ANSWER.into(), Path::new("/tmp")).with_phase(phase);
         assert_eq!(
             cell.display_lines(/*width*/ 48),
             plain.display_lines(/*width*/ 48)
         );
     }
     let cell = AgentMarkdownCell::new(ANSWER.into(), Path::new("/tmp"))
-        .with_message_phase(Some(MessagePhase::FinalAnswer));
-    assert!(cell.final_answer);
+        .with_phase(Some(MessagePhase::FinalAnswer));
+    assert_eq!(cell.phase, Some(MessagePhase::FinalAnswer));
     assert_eq!(
         cell.display_lines(/*width*/ 48)[0],
         Line::from("─".repeat(/*n*/ 48)).magenta()
@@ -101,9 +100,9 @@ fn final_message_color_changes_only_the_top_separator() {
     #[allow(clippy::disallowed_methods)]
     let color = Color::Rgb(137, 180, 250);
     let default = AgentMarkdownCell::new(ANSWER.into(), Path::new("/tmp"))
-        .with_message_phase(Some(MessagePhase::FinalAnswer));
+        .with_phase(Some(MessagePhase::FinalAnswer));
     let custom = AgentMarkdownCell::new(ANSWER.into(), Path::new("/tmp"))
-        .with_message_phase(Some(MessagePhase::FinalAnswer))
+        .with_phase(Some(MessagePhase::FinalAnswer))
         .with_final_message_color(color);
     let mut expected = default.display_hyperlink_lines(/*width*/ 48);
     expected[0].line = expected[0].line.clone().fg(color);
@@ -112,7 +111,7 @@ fn final_message_color_changes_only_the_top_separator() {
     assert_eq!(custom.raw_lines(), default.raw_lines());
     insta::assert_debug_snapshot!(actual[..2]);
     let commentary = AgentMarkdownCell::new(ANSWER.into(), Path::new("/tmp"))
-        .with_message_phase(Some(MessagePhase::Commentary))
+        .with_phase(Some(MessagePhase::Commentary))
         .with_final_message_color(color);
     assert_eq!(
         commentary.display_lines(/*width*/ 48),
@@ -123,7 +122,7 @@ fn final_message_color_changes_only_the_top_separator() {
 #[test]
 fn final_message_uses_the_full_width_even_in_tiny_terminals() {
     let cell = AgentMarkdownCell::new("```\na | b\n```".into(), Path::new("/tmp"))
-        .with_message_phase(Some(MessagePhase::FinalAnswer));
+        .with_phase(Some(MessagePhase::FinalAnswer));
     assert_eq!(cell.display_lines(/*width*/ 0), Vec::<Line>::new());
     let mut previews = Vec::new();
     for width in [1, 2, 3, 5] {
@@ -147,7 +146,7 @@ fn final_message_native_scrollback_keeps_separator_above_clean_body() {
     use ratatui::layout::Size;
 
     let cell = AgentMarkdownCell::new("```\n    left | right\n```".into(), Path::new("/tmp"))
-        .with_message_phase(Some(MessagePhase::FinalAnswer));
+        .with_phase(Some(MessagePhase::FinalAnswer));
     for mode in [InsertHistoryMode::Standard, InsertHistoryMode::FullScreen] {
         for wrap in [
             HistoryLineWrapPolicy::PreWrap,

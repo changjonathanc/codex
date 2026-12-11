@@ -614,6 +614,8 @@ async fn remote_terminal(
         Some(manager.process_store.lock().await),
         /*pending_begin*/ None::<std::future::Ready<()>>,
         Arc::clone(&process),
+        /*exit_notice*/ None,
+        /*timeout*/ None,
         &context,
         &["command".to_string()],
         "command".to_string(),

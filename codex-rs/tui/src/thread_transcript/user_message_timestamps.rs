@@ -1,6 +1,7 @@
 //! Restore message times from item-page metadata without changing stored prompt text.
 
 use super::*;
+use crate::history_cell::UserHistoryCell;
 use std::collections::HashMap;
 
 pub(crate) fn thread_items_to_transcript_cells_with_timestamps(

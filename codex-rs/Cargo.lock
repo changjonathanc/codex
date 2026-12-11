@@ -3300,7 +3300,7 @@ dependencies = [
 
 [[package]]
 name = "codex-cron-extension"
-version = "0.164.0-fork.1"
+version = "0.177.1-fork.2"
 dependencies = [
  "chrono",
  "codex-core",

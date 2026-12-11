@@ -13,17 +13,20 @@ async fn final_message_color_is_used_for_live_consolidation() -> Result<()> {
         /*is_first_line*/ true,
     ))];
     let mut tui = crate::tui::test_support::make_test_tui()?;
-    let cwd = app.config.cwd.to_path_buf();
-    let cell = history_cell::AgentMarkdownCell::new("Colored result.".into(), &cwd)
-        .with_message_phase(Some(MessagePhase::FinalAnswer))
-        .with_final_message_color(history_cell::final_message_color(
-            app.local_settings.tui.final_message_color,
-        ));
-    app.handle_consolidate_agent_message(
+    app.apply_stream_event(
         &mut tui,
-        cell,
-        ConsolidationScrollbackReflow::Required,
-        /*deferred_history_cell*/ None,
+        AppEvent::ConsolidateAgentMessage {
+            emitted_cells: 1,
+            phase: Some(MessagePhase::FinalAnswer),
+            interrupted_item: None,
+            completed_item_id: None,
+            source: "Colored result.".into(),
+            copy_source: None,
+            cwd: app.config.cwd.to_path_buf(),
+            inline_visualization_context: None,
+            scrollback_reflow: ConsolidationScrollbackReflow::Required,
+            deferred_history_cell: None,
+        },
     )?;
     assert_eq!(app.transcript_cells.len(), 1);
     let lines = app.transcript_cells[0].display_lines(/*width*/ 48);

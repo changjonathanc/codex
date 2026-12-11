@@ -213,6 +213,7 @@ pub(crate) enum ToolEmitter {
         source: ExecCommandSource,
         parsed_cmd: Vec<ParsedCommand>,
         process_id: Option<String>,
+        timeout: Option<Duration>,
         plugin_attribution: Option<PluginCommandAttribution>,
     },
 }
@@ -235,15 +236,22 @@ impl ToolEmitter {
         cwd: PathUri,
         source: ExecCommandSource,
         process_id: Option<String>,
+        timeout: Option<Duration>,
         plugin_attribution: Option<PluginCommandAttribution>,
     ) -> Self {
         let parsed_cmd = parse_command(command);
+        // One-shot shell commands never expose an interactive terminal to the caller.
+        let source = match (source, timeout) {
+            (ExecCommandSource::UnifiedExecStartup, Some(_)) => ExecCommandSource::Agent,
+            _ => source,
+        };
         Self::UnifiedExec {
             command: command.to_vec(),
             cwd,
             source,
             parsed_cmd,
             process_id,
+            timeout,
             plugin_attribution,
         }
     }
@@ -365,6 +373,7 @@ impl ToolEmitter {
                     source,
                     parsed_cmd,
                     process_id,
+                    timeout,
                     plugin_attribution,
                 },
                 stage,
@@ -376,7 +385,7 @@ impl ToolEmitter {
                         cwd,
                         parsed_cmd,
                         source: *source,
-                        timeout_ms: None,
+                        timeout_ms: timeout.and_then(|value| value.as_millis().try_into().ok()),
                         interaction_input: None,
                         process_id: process_id.as_deref(),
                         plugin_attribution: plugin_attribution.as_ref(),
@@ -664,28 +673,24 @@ mod tests {
             make_session_and_context_with_dynamic_tools_and_rx(Vec::new()).await;
         let command = vec!["echo".to_string(), "done".to_string()];
         let cwd = PathUri::from_host_native_path(turn.config.cwd.as_path()).expect("absolute cwd");
-        let input = ExecCommandInput {
-            command: &command,
-            cwd: &cwd,
-            parsed_cmd: &[],
-            source: ExecCommandSource::Agent,
-            timeout_ms: Some(1_234),
-            interaction_input: None,
-            process_id: None,
-            plugin_attribution: None,
-        };
+        let emitter = ToolEmitter::unified_exec(
+            &command,
+            cwd,
+            ExecCommandSource::UnifiedExecStartup,
+            /*process_id*/ None,
+            Some(Duration::from_millis(1_234)),
+            /*plugin_attribution*/ None,
+        );
 
-        emit_exec_command_begin(
-            ToolEventCtx::new(
+        emitter
+            .begin(ToolEventCtx::new(
                 session.as_ref(),
                 turn.as_ref(),
                 turn.model_info(),
                 "call-id",
                 /*turn_diff_tracker*/ None,
-            ),
-            &input,
-        )
-        .await;
+            ))
+            .await;
 
         let started = rx_event.recv().await.expect("item started event");
         assert!(matches!(
@@ -694,6 +699,7 @@ mod tests {
                 if matches!(
                     event.item,
                     TurnItem::CommandExecution(CommandExecutionItem {
+                        source: ExecCommandSource::Agent,
                         timeout_ms: Some(1_234),
                         ..
                     })

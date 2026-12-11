@@ -668,8 +668,10 @@ impl ChatWidget {
         replay_kind: Option<ReplayKind>,
     ) {
         self.restore_realtime_transcripts_before_turn(&notification.turn_id);
-        if matches!(notification.item.payload, ThreadItemPayload::UserMessage { .. })
-            && notification.started_at_ms > 0
+        if matches!(
+            notification.item.payload,
+            ThreadItemPayload::UserMessage { .. }
+        ) && notification.started_at_ms > 0
         {
             self.turn_lifecycle.user_message_started_at_ms.insert(
                 notification.item.id().to_string(),

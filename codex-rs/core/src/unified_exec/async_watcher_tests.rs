@@ -102,6 +102,7 @@ async fn completed_output_preserves_bytes_before_subscription(
     tokio::spawn(exit_watcher(
         Arc::clone(&process),
         /*exit_notice*/ None,
+        /*timeout*/ None,
         &context,
         vec!["proof".to_string()],
         cwd,
@@ -320,6 +321,7 @@ async fn exit_watcher_waits_for_late_network_denial_before_classifying_end() -> 
     tokio::spawn(exit_watcher(
         Arc::clone(&process),
         /*exit_notice*/ None,
+        /*timeout*/ None,
         &context,
         vec!["proof".to_string()],
         cwd,

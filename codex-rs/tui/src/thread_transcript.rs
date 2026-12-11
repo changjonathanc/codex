@@ -164,7 +164,8 @@ fn thread_to_transcript_cells_with_timestamps(
                 .iter()
                 .filter_map(|item| {
                     let id = item.id();
-                    item.started_at_ms.or(item.completed_at_ms)
+                    item.started_at_ms
+                        .or(item.completed_at_ms)
                         .or_else(|| timestamps.and_then(|times| times.get(id).copied()))
                         .map(|timestamp| (id.to_string(), timestamp))
                 })

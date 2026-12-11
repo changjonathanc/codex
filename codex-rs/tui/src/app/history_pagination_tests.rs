@@ -152,7 +152,10 @@ async fn resume_places_interruption_before_searches_split_across_pages() {
     ];
     let cwd = app.config.cwd.clone();
     let (older, _) = app.project_older_history_cells(
-        page,
+        TimestampedHistoryItems {
+            items: page,
+            timestamps: None,
+        },
         &[canceled, audit],
         &HashSet::new(),
         thread_id,
@@ -195,7 +198,10 @@ async fn generated_image_from_an_older_page_follows_its_answer() {
         turn.items.push(ThreadItem::untimed(answer.clone()));
         let cwd = app.config.cwd.clone();
         let (mut existing, _) = app.project_older_history_cells(
-            vec![(turn.id.clone(), answer)],
+            TimestampedHistoryItems {
+                items: vec![(turn.id.clone(), answer)],
+                timestamps: None,
+            },
             std::slice::from_ref(&turn),
             &HashSet::new(),
             thread_id,
@@ -221,7 +227,10 @@ async fn generated_image_from_an_older_page_follows_its_answer() {
         ];
         let turns = [previous, turn];
         let (older, images) = app.project_older_history_cells(
-            items,
+            TimestampedHistoryItems {
+                items,
+                timestamps: None,
+            },
             &turns,
             &HashSet::new(),
             thread_id,

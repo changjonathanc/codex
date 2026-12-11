@@ -36,18 +36,23 @@ async fn user_message_timestamps_replay_saved_item_times_and_skip_unknown_steers
         chat.turn_lifecycle
             .user_message_started_at_ms
             .insert("saved-steer".into(), 1_791_641_202_000);
-        let user = |id: &str| ThreadItem::UserMessage {
-            id: id.into(),
-            client_id: None,
-            content: vec![UserInput::Text {
-                text: id.into(),
-                text_elements: Vec::new(),
-            }],
+        let user = |id: &str| {
+            codex_app_server_protocol::ThreadItem::untimed(
+                AppServerThreadItemPayload::UserMessage {
+                    id: id.into(),
+                    client_id: None,
+                    content: vec![UserInput::Text {
+                        text: id.into(),
+                        text_elements: Vec::new(),
+                    }],
+                },
+            )
         };
         chat.replay_thread_turns(
             vec![Turn {
                 id: "timestamp-turn".into(),
                 root_turn_id: None,
+                client_turn_id: None,
                 items: vec![user("first"), user("saved-steer"), user("unknown-steer")],
                 items_view: codex_app_server_protocol::TurnItemsView::Full,
                 status: TurnStatus::Completed,

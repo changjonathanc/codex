@@ -315,6 +315,7 @@ fn projected_items_report_post_projection_bytes() {
         thread_id: ThreadId::default(),
         turn_id: "turn".to_string(),
         item: TurnItem::CommandExecution(CommandExecutionItem {
+            timeout_ms: None,
             sandbox_type: None,
             model_context: None,
             id: "exec".to_string(),

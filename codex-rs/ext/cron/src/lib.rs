@@ -93,13 +93,10 @@ impl ToolContributor for CronExtension {
         &self,
         _session: &ExtensionData,
         thread: &ExtensionData,
-    ) -> Vec<Arc<dyn for<'call> ToolExecutor<ToolCall<'call>>>> {
+    ) -> Vec<Arc<dyn ToolExecutor>> {
         thread
             .get::<Runtime>()
-            .map(|runtime| {
-                vec![Arc::new(CronTool(runtime))
-                    as Arc<dyn for<'call> ToolExecutor<ToolCall<'call>>>]
-            })
+            .map(|runtime| vec![Arc::new(CronTool(runtime)) as Arc<dyn ToolExecutor>])
             .unwrap_or_default()
     }
 }
@@ -187,7 +184,7 @@ enum Args {
     Delete { id: String },
 }
 
-impl<'call> ToolExecutor<ToolCall<'call>> for CronTool {
+impl ToolExecutor for CronTool {
     fn tool_name(&self) -> ToolName {
         ToolName::plain("cron")
     }
@@ -206,10 +203,7 @@ impl<'call> ToolExecutor<ToolCall<'call>> for CronTool {
         })
     }
 
-    fn handle<'a>(&'a self, call: ToolCall<'call>) -> ToolExecutorFuture<'a>
-    where
-        'call: 'a,
-    {
+    fn handle<'a>(&'a self, call: ToolCall<'a>) -> ToolExecutorFuture<'a> {
         Box::pin(async move {
             let args: Args = serde_json::from_str(call.function_arguments()?)
                 .map_err(|error| FunctionCallError::RespondToModel(error.to_string()))?;

@@ -55,6 +55,7 @@ async fn max_conversation_width_keeps_fullscreen_shell_links_on_continuation_row
         vec!["./link".into()],
         Vec::new(),
         CommandExecutionSource::UserShell,
+        /*timeout*/ None,
         /*interaction_input*/ None,
         /*animations_enabled*/ false,
     );

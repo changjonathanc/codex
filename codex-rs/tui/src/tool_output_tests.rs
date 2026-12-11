@@ -192,6 +192,7 @@ fn command_preview_links_every_fragment_of_a_bare_url() {
         vec!["bash".into(), "-lc".into(), "echo output".into()],
         Vec::new(),
         CommandExecutionSource::UnifiedExecStartup,
+        /*timeout*/ None,
         /*interaction_input*/ None,
         /*animations_enabled*/ false,
     );

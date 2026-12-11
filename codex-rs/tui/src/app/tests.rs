@@ -5191,6 +5191,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
     let turn = "command-turn";
     let cwd = app.config.cwd.clone();
     let command = |id: &str, status| ThreadItemPayload::CommandExecution {
+        timeout_ms: None,
         id: id.into(),
         command: format!("echo {id}"),
         cwd: cwd.clone().into(),
@@ -13200,6 +13201,7 @@ async fn clear_only_ui_reset_preserves_chat_session_state() {
     let mut app = make_test_app().await;
     let thread_id = ThreadId::new();
     app.configure_test_session(crate::session_state::ThreadSessionState {
+        user_message_timestamps: Default::default(),
         read_only_history: false,
         thread_settings_confirmed: true,
         confirmed_permissions: None,

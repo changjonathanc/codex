@@ -21,6 +21,7 @@ async fn final_message_phase_survives_live_completion_and_replay() {
                     memory_citation: None,
                     delivery: None,
                     questions: None,
+                    moderation: None,
                 },
                 "turn-review",
                 from_replay,
@@ -49,7 +50,7 @@ async fn final_message_phase_survives_live_completion_and_replay() {
                                 &cwd,
                                 inline_visualization_context,
                             )
-                            .with_message_phase(actual)
+                            .with_phase(actual)
                             .display_lines(/*width*/ 48),
                         );
                     }
@@ -89,6 +90,7 @@ async fn final_message_color_is_used_for_replay() {
             memory_citation: None,
             delivery: None,
             questions: None,
+            moderation: None,
         },
         "turn-color-review",
         /*from_replay*/ true,

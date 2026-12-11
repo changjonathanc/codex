@@ -16,7 +16,7 @@ async fn user_message_timestamps_project_saved_times_in_item_order() -> anyhow::
             .loader_overrides(LoaderOverrides::without_managed_config_for_tests())
             .build()
             .await?;
-        let item = |id: &str| ThreadItem::UserMessage {
+        let item = |id: &str| ThreadItemPayload::UserMessage {
             id: id.into(),
             client_id: None,
             content: vec![UserInput::Text {

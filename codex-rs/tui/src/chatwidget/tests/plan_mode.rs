@@ -415,7 +415,8 @@ async fn plan_reasoning_shortcuts_step_through_max_and_ultra() {
     let plan_mask = collaboration_modes::plan_mask(chat.model_catalog.as_ref())
         .expect("plan collaboration mode");
     chat.set_collaboration_mask(plan_mask);
-    chat.model_catalog = std::sync::Arc::new(ModelCatalog::new(vec![preset]));
+    chat.model_catalog =
+        std::sync::Arc::new(ModelCatalog::new(vec![preset], /*provider*/ None));
     for (current, key, expected) in [
         (
             ReasoningEffortConfig::XHigh,

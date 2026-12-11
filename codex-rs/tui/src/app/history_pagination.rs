@@ -22,7 +22,7 @@ mod page_view;
 const SCROLLBACK_REFILL_MAX_WAIT: Duration = Duration::from_secs(5);
 
 struct TimestampedHistoryItems<'a> {
-    items: Vec<ThreadItem>,
+    items: Vec<(String, ThreadItemPayload)>,
     timestamps: Option<&'a HashMap<String, i64>>,
 }
 
@@ -183,7 +183,6 @@ impl App {
                 items,
                 timestamps: app_server.user_message_timestamps(thread_id),
             },
-
             &turns,
             &hidden_item_ids,
             thread_id,
@@ -257,7 +256,10 @@ impl App {
         visibility: RawReasoningVisibility,
         relocate_split_images: bool,
     ) -> (TranscriptCells, TranscriptCells) {
-        let TimestampedHistoryItems { mut items, timestamps } = items;
+        let TimestampedHistoryItems {
+            mut items,
+            timestamps,
+        } = items;
         let mut unfinished = HashSet::new();
         if matches!(self.app_server_target, AppServerTarget::Cloud)
             && let Some(thread) = self.view_for_thread_mut(thread_id)

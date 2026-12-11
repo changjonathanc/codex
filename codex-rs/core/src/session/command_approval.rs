@@ -52,6 +52,7 @@ impl CommandApproval {
             return Err(ApprovalRequestFailed);
         }
         let item = CommandExecutionItem {
+            timeout_ms: None,
             id: request.call_id.clone(),
             model_context: request.model_context.clone(),
             sandbox_type: None,

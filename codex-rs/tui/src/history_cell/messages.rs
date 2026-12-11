@@ -732,14 +732,6 @@ impl AgentMarkdownCell {
         cell
     }
 
-    pub(crate) fn with_message_phase(
-        mut self,
-        phase: Option<codex_protocol::models::MessagePhase>,
-    ) -> Self {
-        self.phase = phase;
-        self
-    }
-
     pub(crate) fn with_final_message_color(mut self, color: Color) -> Self {
         self.final_message_color = color;
         self
@@ -779,7 +771,11 @@ impl AgentMarkdownCell {
                 self.phase,
                 Some(codex_protocol::models::MessagePhase::FinalAnswer)
             );
-            let reserved_cols = if final_answer && self.question_titles.is_empty() { 0 } else { 2 };
+            let reserved_cols = if final_answer && self.question_titles.is_empty() {
+                0
+            } else {
+                2
+            };
             let Some(wrap_width) = crate::width::usable_content_width_u16(width, reserved_cols)
             else {
                 if final_answer {

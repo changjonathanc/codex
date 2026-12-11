@@ -2561,6 +2561,7 @@ async fn clickable_transcript_foreground_follows_mouse_motion() -> Result<()> {
             vec!["printf sample".into()],
             Vec::new(),
             codex_app_server_protocol::CommandExecutionSource::Agent,
+            /*timeout*/ None,
             /*interaction_input*/ None,
             /*animations_enabled*/ false,
         )),

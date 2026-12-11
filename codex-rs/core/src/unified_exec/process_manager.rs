@@ -31,6 +31,7 @@ use crate::guardian::GuardianReviewContext;
 use crate::plugins::metrics::finish_and_track_measurements;
 use crate::sandboxing::ExecRequest;
 use crate::sandboxing::ExecServerEnvConfig;
+use crate::session::session::Session;
 use crate::tools::ApprovalContext;
 use crate::tools::context::ExecCommandToolOutput;
 use crate::tools::events::ToolEmitter;
@@ -265,6 +266,7 @@ fn exec_server_params_for_request(
 /// Borrowed process state prepared for a `write_stdin` or poll operation.
 struct PreparedProcessHandles {
     process: Arc<UnifiedExecProcess>,
+    owner: std::sync::Weak<Session>,
     exit_notice: Option<Arc<super::exit_notice::ExitNotice>>,
     output: OutputHandles,
     pause_state: Option<watch::Receiver<bool>>,
@@ -405,6 +407,7 @@ async fn emit_failed_initial_exec_end_if_unstored(
         request.prepared.resolved.command.clone(),
         cwd,
         Some(request.process_id.to_string()),
+        request.prepared.completion_timeout,
         plugin_attribution,
         output_buffer,
         fallback_output,
@@ -654,6 +657,7 @@ impl UnifiedExecProcessManager {
             cwd.clone(),
             ExecCommandSource::UnifiedExecStartup,
             Some(request.process_id.to_string()),
+            prepared.completion_timeout,
             plugin_attribution.clone(),
         );
         if let Some(publishing) = publishing {
@@ -726,6 +730,7 @@ impl UnifiedExecProcessManager {
                 pending_begin,
                 Arc::clone(&process),
                 exit_notice.clone(),
+                prepared.completion_timeout,
                 context,
                 command,
                 prepared.hook_command.clone(),
@@ -958,6 +963,7 @@ impl UnifiedExecProcessManager {
                 command.clone(),
                 cwd.clone(),
                 Some(process_id.to_string()),
+                prepared.completion_timeout,
                 plugin_attribution.clone(),
                 Arc::clone(&output_buffer),
                 text.clone(),
@@ -1129,6 +1135,7 @@ impl UnifiedExecProcessManager {
         // Revalidate the identity after approval: a removed process ID can be reused.
         let PreparedProcessHandles {
             process,
+            owner,
             exit_notice,
             output,
             pause_state,
@@ -1262,11 +1269,11 @@ impl UnifiedExecProcessManager {
             hook_command: Some(hook_command),
             tool_cwd,
         };
-        if response.process_id.is_none() {
-            if let Some(notice) = exit_notice {
-                notice.reported();
-            }
-            if let Some(session) = &session {
+        if response.process_id.is_none()
+            && let Some(notice) = exit_notice
+        {
+            notice.reported();
+            if let Some(session) = owner.upgrade() {
                 session
                     .cancel_notification(&format!("exec:{}", response.event_call_id))
                     .await;
@@ -1364,6 +1371,7 @@ impl UnifiedExecProcessManager {
             .map(|session| session.subscribe_elicitation_pause_state());
         Ok(PreparedProcessHandles {
             process: Arc::clone(&entry.process),
+            owner: entry.session.clone(),
             exit_notice: entry.exit_notice.clone(),
             output,
             pause_state,
@@ -1385,6 +1393,7 @@ impl UnifiedExecProcessManager {
         pending_begin: Option<impl Future + Send + 'static>,
         process: Arc<UnifiedExecProcess>,
         exit_notice: Option<Arc<super::exit_notice::ExitNotice>>,
+        timeout: Option<Duration>,
         context: &UnifiedExecContext,
         command: &[String],
         hook_command: String,
@@ -1430,6 +1439,7 @@ impl UnifiedExecProcessManager {
         let watcher = exit_watcher(
             Arc::clone(&process),
             exit_notice,
+            timeout,
             context,
             command.to_vec(),
             cwd,

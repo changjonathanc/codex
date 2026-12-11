@@ -447,11 +447,14 @@ impl TextLayout {
     }
 
     fn logical_sources(&self) -> impl Iterator<Item = (usize, &LogicalLineSource)> {
-        self.logical.iter().filter(|line| line.origin.decoration.is_none()).scan(0, |offset, line| {
-            let start = *offset;
-            *offset += line.origin.range.len() + 1;
-            Some((start, &line.origin))
-        })
+        self.logical
+            .iter()
+            .filter(|line| line.origin.decoration.is_none())
+            .scan(0, |offset, line| {
+                let start = *offset;
+                *offset += line.origin.range.len() + 1;
+                Some((start, &line.origin))
+            })
     }
 
     pub(super) fn table_cell_at(

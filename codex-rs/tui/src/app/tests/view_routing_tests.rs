@@ -1001,6 +1001,7 @@ async fn detached_peer_keeps_callbacks_pages_and_the_active_command() -> Result<
         vec!["pwd".into()],
         Vec::new(),
         codex_app_server_protocol::CommandExecutionSource::UserShell,
+        /*timeout*/ None,
         /*interaction_input*/ None,
         /*animations_enabled*/ false,
     );

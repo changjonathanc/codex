@@ -119,22 +119,17 @@ fn retry_delay_distinguishes_server_advice_backoff_and_terminal_errors() {
         );
     }
 
-    for error in [
-        CodexErr::QuotaExceeded,
-        CodexErr::RetryLimit(RetryLimitReachedError {
-            status: StatusCode::INTERNAL_SERVER_ERROR,
-            request_id: None,
-        }),
-    ] {
-        let error = error.with_retry_after(retry_after);
-        assert_eq!(
-            (
-                error.retry_delay(/*retry_count*/ 1),
-                error.server_retry_delay(),
-            ),
-            (None, Some(advice)),
-        );
-    }
+    let terminal = CodexErr::QuotaExceeded.with_retry_after(retry_after);
+    assert_eq!(terminal.retry_delay(/*retry_count*/ 1), None);
+    assert_eq!(terminal.server_retry_delay(), Some(advice));
+
+    let server_directed = CodexErr::RetryLimit(RetryLimitReachedError {
+        status: StatusCode::INTERNAL_SERVER_ERROR,
+        request_id: None,
+    });
+    assert_eq!(server_directed.retry_delay(/*retry_count*/ 1), None);
+    let server_directed = server_directed.with_retry_after(retry_after);
+    assert_eq!(server_directed.retry_delay(/*retry_count*/ 1), Some(advice));
 }
 
 fn rate_limit_snapshot() -> RateLimitSnapshot {

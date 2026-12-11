@@ -330,6 +330,7 @@ impl ExecCell {
 
     fn can_group_parallel_call(&self, call: &ExecCall) -> bool {
         matches!(call.source, ExecCommandSource::Agent)
+            && !Self::is_exploring_call(call)
             && self
                 .group
                 .calls

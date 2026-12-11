@@ -635,9 +635,10 @@ impl Session {
         let turn_context = self
             .new_turn_with_configuration(sub_id, configuration, options)
             .await;
-        if let Some(trigger) = start_options.turn_trigger.or_else(|| {
-            notifications_pending.then(|| "scheduled_notification".to_string())
-        }) {
+        if let Some(trigger) = start_options
+            .turn_trigger
+            .or_else(|| notifications_pending.then(|| "scheduled_notification".to_string()))
+        {
             turn_context.turn_metadata_state.set_turn_trigger(trigger);
         }
         if let Some(id) = start_options.parent_turn_id {

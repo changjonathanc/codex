@@ -75,6 +75,7 @@ async fn settled_tool_precedes_queued_output_and_is_not_emitted_twice() -> Resul
         vec!["build".into()],
         Vec::new(),
         codex_app_server_protocol::CommandExecutionSource::UnifiedExecStartup,
+        /*timeout*/ None,
         /*interaction_input*/ None,
         /*animations_enabled*/ false,
     );

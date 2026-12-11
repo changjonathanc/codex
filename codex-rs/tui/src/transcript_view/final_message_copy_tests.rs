@@ -19,7 +19,7 @@ const ANSWER: &str = "Run **this**:\n\n```sh\n    rg foo input | sort\n┃ liter
 fn final_answer_selection_copies_content_across_separator_and_resize() {
     let cells: Vec<Arc<dyn HistoryCell>> = vec![Arc::new(
         AgentMarkdownCell::new(ANSWER.into(), Path::new("/"))
-            .with_message_phase(Some(MessagePhase::FinalAnswer)),
+            .with_phase(Some(MessagePhase::FinalAnswer)),
     )];
     let plain_cell = AgentMarkdownCell::new(ANSWER.into(), Path::new("/"));
     let plain = TextLayout::new(
@@ -27,8 +27,17 @@ fn final_answer_selection_copies_content_across_separator_and_resize() {
         /*width*/ 80,
     );
     let mut expected_lines = Vec::new();
-    plain.copy_lines(0..plain.text().len(), "", &mut expected_lines);
-    let expected = crate::markdown_copy::selection(&expected_lines, plain.text());
+    plain.copy_lines(
+        0..plain.text().len(),
+        "",
+        /*cell_ranges*/ &[],
+        &mut expected_lines,
+    );
+    let expected = crate::markdown_copy::selection(
+        &expected_lines,
+        plain.text(),
+        /*rectangle_rows*/ None,
+    );
     assert_eq!(
         crate::clipboard_html::render_markdown(&expected.0),
         "<p>Run <strong>this</strong>:</p>\n<pre><code>    rg foo input | sort\n┃ literal | text\n────────\n</code></pre>\n<p>See <a href=\"https://example.test/review\">review (https://example.test/review)</a>.</p>\n<hr />\n<p>Last.</p>\n"
@@ -77,9 +86,18 @@ fn final_answer_selection_copies_content_across_separator_and_resize() {
             let fresh = TextLayout::new(cells[0].retained_hyperlink_lines(width, detailed), width);
             assert_eq!(fresh.text(), plain.text());
             let mut fresh_lines = Vec::new();
-            fresh.copy_lines(0..fresh.text().len(), "", &mut fresh_lines);
+            fresh.copy_lines(
+                0..fresh.text().len(),
+                "",
+                /*cell_ranges*/ &[],
+                &mut fresh_lines,
+            );
             assert_eq!(
-                crate::markdown_copy::selection(&fresh_lines, fresh.text()),
+                crate::markdown_copy::selection(
+                    &fresh_lines,
+                    fresh.text(),
+                    /*rectangle_rows*/ None
+                ),
                 expected
             );
             let buffer = render(&mut view, &cells, width, /*height*/ 256);
@@ -128,7 +146,7 @@ fn final_answer_body_selection_preserves_links() {
                 .into(),
             Path::new("/"),
         )
-        .with_message_phase(Some(MessagePhase::FinalAnswer)),
+        .with_phase(Some(MessagePhase::FinalAnswer)),
     )];
     for width in [80, 24, 10] {
         let mut view = TranscriptView::default();
@@ -173,7 +191,7 @@ fn final_answer_selection_crosses_cells_without_copying_decorations() {
         .map(|source| {
             Arc::new(
                 AgentMarkdownCell::new(source.into(), Path::new("/"))
-                    .with_message_phase(Some(MessagePhase::FinalAnswer)),
+                    .with_phase(Some(MessagePhase::FinalAnswer)),
             ) as Arc<dyn HistoryCell>
         })
         .collect();
@@ -193,7 +211,7 @@ fn final_answer_selection_crosses_cells_without_copying_decorations() {
 fn final_answer_raw_selection_keeps_original_markdown() {
     let cells: Vec<Arc<dyn HistoryCell>> = vec![Arc::new(
         AgentMarkdownCell::new(ANSWER.into(), Path::new("/"))
-            .with_message_phase(Some(MessagePhase::FinalAnswer)),
+            .with_phase(Some(MessagePhase::FinalAnswer)),
     )];
     let mut view = TranscriptView {
         mode: HistoryRenderMode::Raw,

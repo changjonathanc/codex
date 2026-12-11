@@ -2265,7 +2265,11 @@ async fn websocket_overload_with_nested_retry_after_retries_then_recovers() -> R
         .wait_for_request(/*connection_index*/ 0, /*request_index*/ 0)
         .await;
     assert_eq!(warmup.body_json()["generate"].as_bool(), Some(false));
-    submit_user_input(&test, "retry the websocket overload after the advised delay").await?;
+    submit_user_input(
+        &test,
+        "retry the websocket overload after the advised delay",
+    )
+    .await?;
 
     for attempt in 1..=2 {
         let retry = telemetry.next_retry().await;

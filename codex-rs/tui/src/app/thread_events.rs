@@ -311,7 +311,7 @@ impl ThreadEventStore {
 
     fn push_notification_inner(&mut self, notification: Cow<'_, ServerNotification>) {
         if let ServerNotification::ItemStarted(started) = notification.as_ref()
-            && matches!(started.item, ThreadItem::UserMessage { .. })
+            && matches!(started.item.payload, ThreadItemPayload::UserMessage { .. })
             && started.started_at_ms > 0
             && let Some(session) = &mut self.session
         {

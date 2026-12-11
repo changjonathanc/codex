@@ -59,6 +59,7 @@ pub(super) async fn with_launch_failure_events(
         req.cwd.clone(),
         ExecCommandSource::UnifiedExecStartup,
         /*process_id*/ None,
+        req.completion_timeout,
         plugin_attribution,
     );
     let session = Arc::clone(&ctx.session);
